@@ -126,10 +126,20 @@ def load_expected(root: Path) -> list[ExpectedItem]:
         if not line:
             continue
         row = json.loads(line)
-        happened = datetime.fromisoformat(row["expected_at"].replace("Z", "+00:00"))
-        items.append(
-            ExpectedItem(row["id"], happened.date(), happened)
-        )
+        if "expected_at" in row:
+            # Ledger format: {"id", "expected_at"}.
+            happened = datetime.fromisoformat(row["expected_at"].replace("Z", "+00:00"))
+            item_id = row["id"]
+        else:
+            # Executor format (production, 2026-11-30+):
+            # {"date", "repo", "kind", "ref", "slot", "work_item"} —
+            # the push happened on that Vancouver date; classify it
+            # against the calendar day (midday anchor, exact push time
+            # lives in the push ledger).
+            day = date.fromisoformat(row["date"])
+            happened = datetime.combine(day, datetime.min.time(), tzinfo=TZ).replace(hour=12)
+            item_id = row.get("slot") or row.get("ref") or day.isoformat()
+        items.append(ExpectedItem(item_id, happened.date(), happened))
     return items
 
 
@@ -140,7 +150,7 @@ def weekly_compliance(root: Path, today: date) -> dict:
     if not plan_path.exists():
         return {"plan_file": str(plan_path), "stored": False}
     plan = json.loads(plan_path.read_text())
-    entry = next((d for d in plan["days"] if d["day"] == today.isoformat()), None)
+    entry = next((d for d in plan["days"] if d["date"] == today.isoformat()), None)
     return {
         "plan_file": str(plan_path),
         "stored": True,
