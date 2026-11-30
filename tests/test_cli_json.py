@@ -41,6 +41,7 @@ def test_json_output_validates_against_documented_schema(tmp_path):
         "failed": 1,
         "cancelled": 0,
         "in_progress": 1,
+        "median_duration_seconds": None,
         "success_rate": 0.5,
     }
 
