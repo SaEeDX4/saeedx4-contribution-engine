@@ -1,0 +1,11 @@
+{
+  "id": "WI-2026-003",
+  "title": "Add evening-grace regression tests for the slot guard",
+  "repo": "saeedx4-contribution-engine",
+  "priority": 30,
+  "commit_subject": "test(slotguard): add evening-grace regression tests",
+  "files": [
+    {"source": "files/tests/test_slotguard.py", "dest": "tests/test_slotguard.py"}
+  ],
+  "acceptance": "python -m pytest tests/test_slotguard.py -q"
+}

@@ -1,0 +1,6 @@
+Production automation for the SaEeDX4 Contribution & Achievement System.
+Authorized by the repository owner on 2026-11-29 (explicit production
+activation approval, all standing requirements reaffirmed).
+effective: 2026-11-30
+Scope: saeedx4-contribution-engine and saeedx4-achievement-lab only.
+Emergency stop: create AUTOMATION_PAUSED in the repo root (see OPERATIONS.md).
