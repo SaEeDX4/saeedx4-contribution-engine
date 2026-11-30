@@ -7,8 +7,9 @@ The functions here are pure: no network, no clock, fully testable.
 
 from __future__ import annotations
 
+import json
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 
 @dataclass(frozen=True)
@@ -73,3 +74,23 @@ def render_markdown(health: list[WorkflowHealth]) -> str:
     if not health:
         lines.append("| _(no runs)_ | 0 | 0 | 0 | 0 | 0 | — |")
     return "\n".join(lines) + "\n"
+
+
+def health_to_dict(health: list[WorkflowHealth]) -> dict:
+    """Machine-readable shape of the health report (schema v1).
+
+    ``{"schema_version": 1, "workflows": [{name, total, succeeded,
+    failed, cancelled, in_progress, success_rate}, ...]}`` — workflows
+    sorted by name; ``success_rate`` is a float in [0.0, 1.0].
+    """
+    entries = []
+    for h in health:
+        entry = asdict(h)
+        entry["success_rate"] = h.success_rate
+        entries.append(entry)
+    return {"schema_version": 1, "workflows": entries}
+
+
+def render_json(health: list[WorkflowHealth]) -> str:
+    """Render the health report as indented JSON (schema v1)."""
+    return json.dumps(health_to_dict(health), indent=2) + "\n"
