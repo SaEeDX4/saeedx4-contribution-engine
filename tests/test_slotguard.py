@@ -85,3 +85,36 @@ def test_planner_slot():
     m = match_slot(utc(2026, 11, 19, 15, 14), PLANNER_SLOTS)
     assert m.state == "on_time"
     assert m.slot_id == "2026-11-19T08:12"
+
+
+def test_evening_grace_closes_yesterday_last_slot():
+    # 00:30 Vancouver Nov 20 (07:30 UTC), grace on: closes Nov 19 22:07.
+    m = match_slot(utc(2026, 11, 20, 7, 30), VERIFY_SLOTS,
+                   allow_prev_day_grace=True)
+    assert m.slot_id == "2026-11-19T22:07"
+    assert m.state == "delayed"
+
+
+def test_evening_grace_off_by_default():
+    m = match_slot(utc(2026, 11, 20, 7, 30), VERIFY_SLOTS)
+    assert m is None
+
+
+def test_evening_grace_expires():
+    # 04:30 Vancouver Nov 20 (11:30 UTC): grace (3h) has expired.
+    m = match_slot(utc(2026, 11, 20, 11, 30), VERIFY_SLOTS,
+                   allow_prev_day_grace=True)
+    assert m is None
+
+
+def test_evening_grace_intended_recovery():
+    # Watchdog recovery for yesterday 22:07 arriving 01:00 local.
+    m = match_slot(utc(2026, 11, 20, 8, 0), VERIFY_SLOTS,
+                   intended_slot_id="2026-11-19T22:07",
+                   allow_prev_day_grace=True)
+    assert m.state == "delayed"
+    # ...but an older slot stays stale even with grace.
+    m = match_slot(utc(2026, 11, 20, 8, 0), VERIFY_SLOTS,
+                   intended_slot_id="2026-11-19T08:07",
+                   allow_prev_day_grace=True)
+    assert m.state == "stale"
