@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_full_verify.py -q",
+ "commit_subject": "fix(verify): skip stored-plan day entries without a date",
+ "files": [
+  {
+   "dest": "verify/full_verify.py",
+   "source": "files/verify/full_verify.py"
+  },
+  {
+   "dest": "tests/test_full_verify.py",
+   "source": "files/tests/test_full_verify.py"
+  }
+ ],
+ "id": "WI-2026-008",
+ "priority": 80,
+ "repo": "saeedx4-contribution-engine",
+ "title": "verify: tolerate malformed stored-plan day entries (2026-11-30 follow-up)"
+}

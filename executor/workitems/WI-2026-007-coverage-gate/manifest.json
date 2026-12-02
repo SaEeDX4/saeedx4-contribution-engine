@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_coverage_gate.py -q",
+ "commit_subject": "feat(tools): add coverage threshold gate",
+ "files": [
+  {
+   "dest": "tools/coverage_gate.py",
+   "source": "files/tools/coverage_gate.py"
+  },
+  {
+   "dest": "tests/test_coverage_gate.py",
+   "source": "files/tests/test_coverage_gate.py"
+  }
+ ],
+ "id": "WI-2026-007",
+ "priority": 70,
+ "repo": "saeedx4-contribution-engine",
+ "title": "Coverage gate tool for gh_health reports (backlog B-004, tool half)"
+}

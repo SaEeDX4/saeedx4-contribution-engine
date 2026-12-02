@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_weekly_summary.py -q",
+ "commit_subject": "feat(planner): add summarize_plan for weekly reports",
+ "files": [
+  {
+   "dest": "planner/weekly.py",
+   "source": "files/planner/weekly.py"
+  },
+  {
+   "dest": "tests/test_weekly_summary.py",
+   "source": "files/tests/test_weekly_summary.py"
+  }
+ ],
+ "id": "WI-2026-012",
+ "priority": 120,
+ "repo": "saeedx4-contribution-engine",
+ "title": "planner: summarize_plan helper for weekly reports"
+}

@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_flaky.py -q",
+ "commit_subject": "feat(gh-health): add flaky-workflow detector",
+ "files": [
+  {
+   "dest": "src/gh_health/flaky.py",
+   "source": "files/src/gh_health/flaky.py"
+  },
+  {
+   "dest": "tests/test_flaky.py",
+   "source": "files/tests/test_flaky.py"
+  }
+ ],
+ "id": "WI-2026-005",
+ "priority": 50,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health: flaky-workflow detector (backlog idea)"
+}

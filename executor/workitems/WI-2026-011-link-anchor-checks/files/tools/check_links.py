@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Check local (relative) links in Markdown files.
+
+Scans ``*.md`` files under the given roots (default: current directory),
+extracts inline links ``[text](target)`` and reference-style definitions,
+and reports every relative target that does not exist on disk. External
+URLs (http/https/mailto), pure anchors (``#...``) and absolute paths are
+skipped — this tool never touches the network.
+
+Usage: python tools/check_links.py [root ...]
+Exit code: 0 when all local links resolve, 1 when any are broken,
+2 on usage errors.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+INLINE_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+
+
+def local_targets(markdown: str) -> list[str]:
+    """Relative link targets found in a Markdown document."""
+    targets = []
+    for raw in INLINE_LINK.findall(markdown):
+        if raw.startswith("#"):
+            continue
+        parsed = urlparse(raw)
+        if parsed.scheme or parsed.netloc:
+            continue
+        path = unquote(parsed.path)
+        if path:
+            targets.append(path)
+    return targets
+
+
+def slugify(heading: str) -> str:
+    """GitHub's anchor slug for a heading: lowercase, drop punctuation
+    (keeping letters, digits, spaces, hyphens and underscores), then
+    spaces become hyphens."""
+    text = heading.strip().lower()
+    text = "".join(ch for ch in text if ch.isalnum() or ch in " -_")
+    return text.replace(" ", "-")
+
+
+_HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$", re.MULTILINE)
+
+
+def heading_slugs(markdown: str) -> set[str]:
+    """Anchor slugs of all ATX headings in a Markdown document."""
+    return {slugify(m.group(1).replace("`", "")) for m in _HEADING.finditer(markdown)}
+
+
+def broken_anchors(root: Path) -> list[tuple[Path, str]]:
+    """(file, target) pairs whose #fragment matches no heading slug in
+    the target Markdown file (same file when the path part is empty)."""
+    broken: list[tuple[Path, str]] = []
+    slug_cache: dict[Path, set[str]] = {}
+
+    def slugs_of(path: Path) -> set[str]:
+        if path not in slug_cache:
+            slug_cache[path] = heading_slugs(path.read_text(encoding="utf-8"))
+        return slug_cache[path]
+
+    for md_file in sorted(root.rglob("*.md")):
+        text = md_file.read_text(encoding="utf-8")
+        for raw in INLINE_LINK.findall(text):
+            parsed = urlparse(raw)
+            if parsed.scheme or parsed.netloc or not parsed.fragment:
+                continue
+            target_path = unquote(parsed.path)
+            target_file = md_file if not target_path else md_file.parent / target_path
+            if target_file.suffix != ".md" or not target_file.exists():
+                continue  # missing files are broken_links' job
+            if parsed.fragment not in slugs_of(target_file):
+                broken.append((md_file, raw))
+    return broken
+
+
+def broken_links(root: Path) -> list[tuple[Path, str]]:
+    """(file, target) pairs whose relative target does not exist."""
+    broken: list[tuple[Path, str]] = []
+    for md_file in sorted(root.rglob("*.md")):
+        for target in local_targets(md_file.read_text(encoding="utf-8")):
+            if not (md_file.parent / target).exists():
+                broken.append((md_file, target))
+    return broken
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    roots = [Path(a) for a in args] or [Path(".")]
+    for root in roots:
+        if not root.exists():
+            print(f"error: no such path: {root}", file=sys.stderr)
+            return 2
+    total = 0
+    for root in roots:
+        for md_file, target in broken_links(root):
+            print(f"{md_file}: broken local link -> {target}")
+            total += 1
+        for md_file, target in broken_anchors(root):
+            print(f"{md_file}: broken anchor -> {target}")
+            total += 1
+    if total:
+        print(f"{total} broken local link(s) found.")
+        return 1
+    print("All local links resolve.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

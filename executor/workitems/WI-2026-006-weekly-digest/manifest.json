@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_digest.py -q",
+ "commit_subject": "feat(gh-health): add weekly health digest generator",
+ "files": [
+  {
+   "dest": "src/gh_health/digest.py",
+   "source": "files/src/gh_health/digest.py"
+  },
+  {
+   "dest": "tests/test_digest.py",
+   "source": "files/tests/test_digest.py"
+  }
+ ],
+ "id": "WI-2026-006",
+ "priority": 60,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health: weekly health digest generator (backlog idea)"
+}

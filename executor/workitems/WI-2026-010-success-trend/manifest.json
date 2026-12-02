@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_trend.py -q",
+ "commit_subject": "feat(gh-health): add success-rate trend",
+ "files": [
+  {
+   "dest": "src/gh_health/trend.py",
+   "source": "files/src/gh_health/trend.py"
+  },
+  {
+   "dest": "tests/test_trend.py",
+   "source": "files/tests/test_trend.py"
+  }
+ ],
+ "id": "WI-2026-010",
+ "priority": 100,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health: per-workflow success-rate trend"
+}

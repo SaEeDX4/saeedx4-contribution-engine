@@ -1,0 +1,54 @@
+"""Success-rate trend for gh-health.
+
+For each workflow, compares the success rate of the most recent
+``window`` finished runs with the previous ``window`` finished runs
+and reports the difference (recent minus previous). A workflow with
+too little history in either half maps to None — no trend is claimed
+from insufficient data. Pure functions; no network, no clock.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+
+def _parse_ts(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _finished_outcomes(runs: list[dict]) -> list[bool]:
+    finished = [
+        run
+        for run in runs
+        if run.get("status") == "completed"
+        and run.get("conclusion") in ("success", "failure")
+    ]
+    finished.sort(key=lambda r: _parse_ts(r.get("created_at")) or datetime.min)
+    return [run["conclusion"] == "success" for run in finished]
+
+
+def _rate(outcomes: list[bool]) -> float:
+    return sum(outcomes) / len(outcomes)
+
+
+def success_trend(runs: list[dict], *, window: int = 5) -> dict[str, float | None]:
+    """Per-workflow success-rate change, or None when data is short."""
+    by_name: dict[str, list[dict]] = {}
+    for run in runs:
+        name = str(run.get("name") or run.get("workflow_id") or "unknown")
+        by_name.setdefault(name, []).append(run)
+    result: dict[str, float | None] = {}
+    for name, group in by_name.items():
+        outcomes = _finished_outcomes(group)
+        if len(outcomes) < 2 * window:
+            result[name] = None
+            continue
+        previous = _rate(outcomes[-2 * window : -window])
+        recent = _rate(outcomes[-window:])
+        result[name] = recent - previous
+    return result
