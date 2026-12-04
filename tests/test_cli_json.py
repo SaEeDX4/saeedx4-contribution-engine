@@ -60,3 +60,41 @@ def test_health_to_dict_success_rate_bounds():
     health = summarize_runs(RUNS["workflow_runs"])
     for entry in health_to_dict(health)["workflows"]:
         assert 0.0 <= entry["success_rate"] <= 1.0
+
+
+def _flaky_payload():
+    def run(name, conclusion, day):
+        return {"name": name, "status": "completed", "conclusion": conclusion,
+                "created_at": f"2026-01-{day:02d}T00:00:00Z",
+                "run_started_at": f"2026-01-{day:02d}T00:00:00Z",
+                "updated_at": f"2026-01-{day:02d}T00:01:00Z"}
+
+    runs = [run("ci", c, i + 1) for i, c in enumerate(
+        ["success", "failure", "success", "failure"])]
+    runs += [run("docs", "success", i + 1) for i in range(4)]
+    return {"workflow_runs": runs}
+
+
+def test_cli_flaky_json(tmp_path, capsys):
+    import json as _json
+
+    from gh_health.cli import main
+
+    path = tmp_path / "runs.json"
+    path.write_text(_json.dumps(_flaky_payload()))
+    assert main([str(path), "--format", "json", "--flaky"]) == 0
+    payload = _json.loads(capsys.readouterr().out)
+    assert payload["flaky_workflows"] == ["ci"]
+
+
+def test_cli_flaky_markdown(tmp_path, capsys):
+    import json as _json
+
+    from gh_health.cli import main
+
+    path = tmp_path / "runs.json"
+    path.write_text(_json.dumps(_flaky_payload()))
+    assert main([str(path), "--flaky"]) == 0
+    out = capsys.readouterr().out
+    assert "## Flaky workflows" in out
+    assert "- ci" in out
