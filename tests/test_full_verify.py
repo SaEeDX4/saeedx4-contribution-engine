@@ -102,3 +102,47 @@ def test_load_expected_accepts_executor_format(tmp_path):
     assert len(items) == 1
     assert items[0].day == _date(2026, 11, 30)
     assert items[0].item_id == "2026-W49:2026-11-30:push:1"
+
+
+def test_weekly_compliance_skips_malformed_day_entries(tmp_path):
+    """Follow-up to the 2026-11-30 fix: a stored plan entry without a
+    "date" key must be skipped, never crash the verification."""
+    import json
+    from datetime import date as _date
+
+    from verify import full_verify
+
+    weeks = tmp_path / "ledger" / "weeks"
+    weeks.mkdir(parents=True)
+    plan = {
+        "week_id": "2026-W49",
+        "monday": "2026-11-30",
+        "timezone": "America/Vancouver",
+        "days": [
+            {"kind": "standard"},
+            {"date": "2026-11-30", "kind": "standard",
+             "push_times": [], "opportunity_times": []},
+        ],
+    }
+    (weeks / "week-2026-W49.json").write_text(json.dumps(plan))
+    result = full_verify.weekly_compliance(tmp_path, _date(2026, 11, 30))
+    assert result["stored"] is True
+    assert result["today"]["date"] == "2026-11-30"
+
+
+def test_weekly_compliance_today_absent(tmp_path):
+    import json
+    from datetime import date as _date
+
+    from verify import full_verify
+
+    weeks = tmp_path / "ledger" / "weeks"
+    weeks.mkdir(parents=True)
+    plan = {"week_id": "2026-W49", "monday": "2026-11-30",
+            "timezone": "America/Vancouver",
+            "days": [{"date": "2026-12-01", "kind": "three_push",
+                      "push_times": [], "opportunity_times": []}]}
+    (weeks / "week-2026-W49.json").write_text(json.dumps(plan))
+    result = full_verify.weekly_compliance(tmp_path, _date(2026, 11, 30))
+    assert result["stored"] is True
+    assert result["today"] is None

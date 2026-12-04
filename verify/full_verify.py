@@ -150,7 +150,7 @@ def weekly_compliance(root: Path, today: date) -> dict:
     if not plan_path.exists():
         return {"plan_file": str(plan_path), "stored": False}
     plan = json.loads(plan_path.read_text())
-    entry = next((d for d in plan["days"] if d["date"] == today.isoformat()), None)
+    entry = next((d for d in plan["days"] if d.get("date") == today.isoformat()), None)
     return {
         "plan_file": str(plan_path),
         "stored": True,
