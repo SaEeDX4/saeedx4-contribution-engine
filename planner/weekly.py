@@ -192,3 +192,19 @@ if __name__ == "__main__":  # demo: print next week's plan
     plan = plan_week(target)
     print(json.dumps(plan.to_dict(), indent=2))
     sys.exit(0)
+
+
+def summarize_plan(plan: WeekPlan) -> dict:
+    """Compact counts for reports: days by kind, planned push slots and
+    standard-day opportunities, and the two special days' dates."""
+    by_kind: dict[str, int] = {}
+    for day in plan.days:
+        by_kind[day.kind] = by_kind.get(day.kind, 0) + 1
+    return {
+        "week_id": plan.week_id,
+        "days_by_kind": by_kind,
+        "planned_pushes": sum(len(d.push_times) for d in plan.days),
+        "opportunities": sum(len(d.opportunity_times) for d in plan.days),
+        "single_push_day": plan.single_push_day.day.isoformat(),
+        "three_push_day": plan.three_push_day.day.isoformat(),
+    }
