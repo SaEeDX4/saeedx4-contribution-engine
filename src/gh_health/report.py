@@ -137,3 +137,38 @@ def health_to_dict(health: list[WorkflowHealth]) -> dict:
 def render_json(health: list[WorkflowHealth]) -> str:
     """Render the health report as indented JSON (schema v1)."""
     return json.dumps(health_to_dict(health), indent=2) + "\n"
+
+
+def render_csv(health: list[WorkflowHealth]) -> str:
+    """Render the health report as CSV (header + one row per workflow)."""
+    import csv
+    import io
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "workflow",
+            "total",
+            "succeeded",
+            "failed",
+            "cancelled",
+            "in_progress",
+            "success_rate",
+            "median_duration_seconds",
+        ]
+    )
+    for h in health:
+        writer.writerow(
+            [
+                h.name,
+                h.total,
+                h.succeeded,
+                h.failed,
+                h.cancelled,
+                h.in_progress,
+                f"{h.success_rate:.4f}",
+                "" if h.median_duration_seconds is None else f"{h.median_duration_seconds:.1f}",
+            ]
+        )
+    return buffer.getvalue()
