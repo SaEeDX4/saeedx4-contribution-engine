@@ -37,6 +37,49 @@ def local_targets(markdown: str) -> list[str]:
     return targets
 
 
+def slugify(heading: str) -> str:
+    """GitHub's anchor slug for a heading: lowercase, drop punctuation
+    (keeping letters, digits, spaces, hyphens and underscores), then
+    spaces become hyphens."""
+    text = heading.strip().lower()
+    text = "".join(ch for ch in text if ch.isalnum() or ch in " -_")
+    return text.replace(" ", "-")
+
+
+_HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$", re.MULTILINE)
+
+
+def heading_slugs(markdown: str) -> set[str]:
+    """Anchor slugs of all ATX headings in a Markdown document."""
+    return {slugify(m.group(1).replace("`", "")) for m in _HEADING.finditer(markdown)}
+
+
+def broken_anchors(root: Path) -> list[tuple[Path, str]]:
+    """(file, target) pairs whose #fragment matches no heading slug in
+    the target Markdown file (same file when the path part is empty)."""
+    broken: list[tuple[Path, str]] = []
+    slug_cache: dict[Path, set[str]] = {}
+
+    def slugs_of(path: Path) -> set[str]:
+        if path not in slug_cache:
+            slug_cache[path] = heading_slugs(path.read_text(encoding="utf-8"))
+        return slug_cache[path]
+
+    for md_file in sorted(root.rglob("*.md")):
+        text = md_file.read_text(encoding="utf-8")
+        for raw in INLINE_LINK.findall(text):
+            parsed = urlparse(raw)
+            if parsed.scheme or parsed.netloc or not parsed.fragment:
+                continue
+            target_path = unquote(parsed.path)
+            target_file = md_file if not target_path else md_file.parent / target_path
+            if target_file.suffix != ".md" or not target_file.exists():
+                continue  # missing files are broken_links' job
+            if parsed.fragment not in slugs_of(target_file):
+                broken.append((md_file, raw))
+    return broken
+
+
 def broken_links(root: Path) -> list[tuple[Path, str]]:
     """(file, target) pairs whose relative target does not exist."""
     broken: list[tuple[Path, str]] = []
@@ -58,6 +101,9 @@ def main(argv: list[str] | None = None) -> int:
     for root in roots:
         for md_file, target in broken_links(root):
             print(f"{md_file}: broken local link -> {target}")
+            total += 1
+        for md_file, target in broken_anchors(root):
+            print(f"{md_file}: broken anchor -> {target}")
             total += 1
     if total:
         print(f"{total} broken local link(s) found.")
