@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_digest_sections.py -q",
+ "commit_subject": "feat(gh-health): extend the digest with flaky and trend sections",
+ "files": [
+  {
+   "dest": "src/gh_health/digest.py",
+   "source": "files/src/gh_health/digest.py"
+  },
+  {
+   "dest": "tests/test_digest_sections.py",
+   "source": "files/tests/test_digest_sections.py"
+  }
+ ],
+ "id": "WI-2026-017",
+ "priority": 160,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health digest: flaky + trend sections"
+}

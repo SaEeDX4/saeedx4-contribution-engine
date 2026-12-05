@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_cli_csv.py -q",
+ "commit_subject": "feat(gh-health): add csv output format to the CLI",
+ "files": [
+  {
+   "dest": "src/gh_health/cli.py",
+   "source": "files/src/gh_health/cli.py"
+  },
+  {
+   "dest": "tests/test_cli_csv.py",
+   "source": "files/tests/test_cli_csv.py"
+  }
+ ],
+ "id": "WI-2026-014",
+ "priority": 140,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health CLI: --format csv"
+}

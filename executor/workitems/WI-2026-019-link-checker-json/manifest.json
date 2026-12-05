@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_check_links_json.py -q",
+ "commit_subject": "feat(tools): add JSON output to the link checker",
+ "files": [
+  {
+   "dest": "tools/check_links.py",
+   "source": "files/tools/check_links.py"
+  },
+  {
+   "dest": "tests/test_check_links_json.py",
+   "source": "files/tests/test_check_links_json.py"
+  }
+ ],
+ "id": "WI-2026-019",
+ "priority": 180,
+ "repo": "saeedx4-contribution-engine",
+ "title": "Link checker: --format json output"
+}

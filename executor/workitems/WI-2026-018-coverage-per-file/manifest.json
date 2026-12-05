@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_coverage_gate_files.py -q",
+ "commit_subject": "feat(tools): add per-file threshold to the coverage gate",
+ "files": [
+  {
+   "dest": "tools/coverage_gate.py",
+   "source": "files/tools/coverage_gate.py"
+  },
+  {
+   "dest": "tests/test_coverage_gate_files.py",
+   "source": "files/tests/test_coverage_gate_files.py"
+  }
+ ],
+ "id": "WI-2026-018",
+ "priority": 170,
+ "repo": "saeedx4-contribution-engine",
+ "title": "Coverage gate: optional per-file threshold"
+}

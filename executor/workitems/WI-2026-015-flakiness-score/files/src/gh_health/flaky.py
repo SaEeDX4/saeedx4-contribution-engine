@@ -1,0 +1,74 @@
+"""Flaky-workflow detection for gh-health.
+
+A workflow is *flaky* when its recent completed outcomes alternate
+between success and failure often enough that the signal cannot be
+trusted: with at least ``min_runs`` finished runs and at least
+``min_transitions`` outcome changes, the workflow is reported.
+Cancelled and still-running runs carry no outcome signal and are
+ignored. Pure functions over GitHub run dicts; no network, no clock.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+
+def _parse_ts(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def outcome_sequence(runs: list[dict]) -> list[str]:
+    """'S'/'F' outcomes of one workflow's runs, oldest first.
+
+    Only completed runs with conclusion success/failure count.
+    Runs whose timestamps cannot be parsed keep their input order
+    relative to each other (stable sort with a minimal key).
+    """
+    finished = [
+        run
+        for run in runs
+        if run.get("status") == "completed"
+        and run.get("conclusion") in ("success", "failure")
+    ]
+    finished.sort(key=lambda r: _parse_ts(r.get("created_at")) or datetime.min)
+    return ["S" if run["conclusion"] == "success" else "F" for run in finished]
+
+
+def count_transitions(sequence: list[str]) -> int:
+    """How many times the outcome changes along the sequence."""
+    return sum(1 for a, b in zip(sequence, sequence[1:]) if a != b)
+
+
+def is_flaky(
+    runs: list[dict], *, min_runs: int = 4, min_transitions: int = 3
+) -> bool:
+    sequence = outcome_sequence(runs)
+    if len(sequence) < min_runs:
+        return False
+    return count_transitions(sequence) >= min_transitions
+
+
+def detect_flaky(runs: list[dict]) -> list[str]:
+    """Sorted names of flaky workflows in a mixed run list."""
+    by_name: dict[str, list[dict]] = {}
+    for run in runs:
+        name = str(run.get("name") or run.get("workflow_id") or "unknown")
+        by_name.setdefault(name, []).append(run)
+    return sorted(name for name, group in by_name.items() if is_flaky(group))
+
+
+def flakiness_score(runs: list[dict]) -> float:
+    """Fraction of adjacent outcome pairs that change, in [0.0, 1.0].
+
+    0.0 means perfectly steady (or too little data to say anything);
+    1.0 means every adjacent pair alternates.
+    """
+    sequence = outcome_sequence(runs)
+    if len(sequence) < 2:
+        return 0.0
+    return count_transitions(sequence) / (len(sequence) - 1)

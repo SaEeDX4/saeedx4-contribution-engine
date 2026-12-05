@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_trend_label.py -q",
+ "commit_subject": "feat(gh-health): add trend labels",
+ "files": [
+  {
+   "dest": "src/gh_health/trend.py",
+   "source": "files/src/gh_health/trend.py"
+  },
+  {
+   "dest": "tests/test_trend_label.py",
+   "source": "files/tests/test_trend_label.py"
+  }
+ ],
+ "id": "WI-2026-016",
+ "priority": 155,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health: trend_label helper for success trend"
+}

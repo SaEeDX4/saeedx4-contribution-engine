@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_accounting_claims.py -q",
+ "commit_subject": "feat(planner): add PushLedger.claims_on audit query",
+ "files": [
+  {
+   "dest": "planner/accounting.py",
+   "source": "files/planner/accounting.py"
+  },
+  {
+   "dest": "tests/test_accounting_claims.py",
+   "source": "files/tests/test_accounting_claims.py"
+  }
+ ],
+ "id": "WI-2026-021",
+ "priority": 200,
+ "repo": "saeedx4-contribution-engine",
+ "title": "planner accounting: claims_on audit query"
+}

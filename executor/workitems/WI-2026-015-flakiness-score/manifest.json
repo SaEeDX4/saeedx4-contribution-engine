@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_flaky_score.py -q",
+ "commit_subject": "feat(gh-health): add flakiness score",
+ "files": [
+  {
+   "dest": "src/gh_health/flaky.py",
+   "source": "files/src/gh_health/flaky.py"
+  },
+  {
+   "dest": "tests/test_flaky_score.py",
+   "source": "files/tests/test_flaky_score.py"
+  }
+ ],
+ "id": "WI-2026-015",
+ "priority": 150,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health: flakiness_score for the flaky detector"
+}
