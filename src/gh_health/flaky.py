@@ -60,3 +60,15 @@ def detect_flaky(runs: list[dict]) -> list[str]:
         name = str(run.get("name") or run.get("workflow_id") or "unknown")
         by_name.setdefault(name, []).append(run)
     return sorted(name for name, group in by_name.items() if is_flaky(group))
+
+
+def flakiness_score(runs: list[dict]) -> float:
+    """Fraction of adjacent outcome pairs that change, in [0.0, 1.0].
+
+    0.0 means perfectly steady (or too little data to say anything);
+    1.0 means every adjacent pair alternates.
+    """
+    sequence = outcome_sequence(runs)
+    if len(sequence) < 2:
+        return 0.0
+    return count_transitions(sequence) / (len(sequence) - 1)
