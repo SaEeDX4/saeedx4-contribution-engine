@@ -7,7 +7,7 @@ import json
 import sys
 
 from .flaky import detect_flaky
-from .report import render_json, render_markdown, summarize_runs
+from .report import render_csv, render_json, render_markdown, summarize_runs
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--format",
-        choices=("markdown", "json"),
+        choices=("markdown", "json", "csv"),
         default="markdown",
         help="Output format (default: markdown).",
     )
@@ -38,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     runs = data.get("workflow_runs", []) if isinstance(data, dict) else []
     health = summarize_runs(runs)
+    if args.format == "csv":
+        sys.stdout.write(render_csv(health))
+        return 0
     if args.format == "json":
         if args.flaky:
             payload = json.loads(render_json(health))
