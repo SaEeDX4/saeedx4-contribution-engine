@@ -91,20 +91,47 @@ def broken_links(root: Path) -> list[tuple[Path, str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
+    args = list(sys.argv[1:] if argv is None else argv)
+    output_format = "text"
+    if "--format" in args:
+        idx = args.index("--format")
+        try:
+            output_format = args[idx + 1]
+        except IndexError:
+            print("error: --format needs a value (text|json)", file=sys.stderr)
+            return 2
+        if output_format not in ("text", "json"):
+            print(f"error: unknown format: {output_format}", file=sys.stderr)
+            return 2
+        del args[idx : idx + 2]
     roots = [Path(a) for a in args] or [Path(".")]
     for root in roots:
         if not root.exists():
             print(f"error: no such path: {root}", file=sys.stderr)
             return 2
-    total = 0
+    all_broken: list[tuple[Path, str]] = []
+    all_anchors: list[tuple[Path, str]] = []
     for root in roots:
-        for md_file, target in broken_links(root):
-            print(f"{md_file}: broken local link -> {target}")
-            total += 1
-        for md_file, target in broken_anchors(root):
-            print(f"{md_file}: broken anchor -> {target}")
-            total += 1
+        all_broken.extend(broken_links(root))
+        all_anchors.extend(broken_anchors(root))
+    total = len(all_broken) + len(all_anchors)
+    if output_format == "json":
+        import json
+
+        print(json.dumps({
+            "broken_links": [
+                {"file": str(f), "target": t} for f, t in all_broken
+            ],
+            "broken_anchors": [
+                {"file": str(f), "target": t} for f, t in all_anchors
+            ],
+            "ok": total == 0,
+        }, indent=2))
+        return 0 if total == 0 else 1
+    for md_file, target in all_broken:
+        print(f"{md_file}: broken local link -> {target}")
+    for md_file, target in all_anchors:
+        print(f"{md_file}: broken anchor -> {target}")
     if total:
         print(f"{total} broken local link(s) found.")
         return 1
