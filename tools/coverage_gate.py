@@ -32,10 +32,36 @@ def evaluate(report: dict, threshold: float) -> tuple[bool, float]:
     return percent >= threshold, percent
 
 
+def files_below(report: dict, threshold: float) -> list[tuple[str, float]]:
+    """(path, percent) for every file under the per-file threshold.
+
+    Reads the coverage.py JSON "files" section; files without a
+    usable summary are skipped rather than treated as failures.
+    """
+    below: list[tuple[str, float]] = []
+    files = report.get("files")
+    if not isinstance(files, dict):
+        return below
+    for path, data in sorted(files.items()):
+        summary = data.get("summary") if isinstance(data, dict) else None
+        if not isinstance(summary, dict) or "percent_covered" not in summary:
+            continue
+        percent = float(summary["percent_covered"])
+        if percent < threshold:
+            below.append((path, percent))
+    return below
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="coverage_gate")
     parser.add_argument("report", help="Path to a coverage.py JSON report.")
     parser.add_argument("--threshold", type=float, default=80.0)
+    parser.add_argument(
+        "--per-file-threshold",
+        type=float,
+        default=None,
+        help="Also fail when any single file is under this percent.",
+    )
     args = parser.parse_args(argv)
     path = Path(args.report)
     if not path.exists():
@@ -49,6 +75,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     state = "PASS" if passed else "FAIL"
     print(f"coverage {percent:.1f}% vs threshold {args.threshold:.1f}%: {state}")
+    if args.per_file_threshold is not None:
+        below = files_below(report, args.per_file_threshold)
+        for path, pct in below:
+            print(f"file {path}: {pct:.1f}% under per-file threshold "
+                  f"{args.per_file_threshold:.1f}%")
+        if below:
+            passed = False
     return 0 if passed else 1
 
 
