@@ -208,3 +208,50 @@ def summarize_plan(plan: WeekPlan) -> dict:
         "single_push_day": plan.single_push_day.day.isoformat(),
         "three_push_day": plan.three_push_day.day.isoformat(),
     }
+
+
+def validate_plan(plan: WeekPlan) -> list[str]:
+    """Structural problems in a week plan; an empty list means valid.
+
+    Checks the invariants the rest of the system relies on: exactly
+    seven consecutive days starting on the plan's Monday, exactly one
+    Single Push Day (1 push slot) and one Three Push Day (3 push slots
+    at least 2h apart), standard days carrying 3-10 opportunities and
+    no fixed push slots, special days carrying no opportunities.
+    """
+    problems: list[str] = []
+    if len(plan.days) != 7:
+        problems.append(f"plan has {len(plan.days)} days, expected 7")
+        return problems
+    for offset, day in enumerate(plan.days):
+        expected = plan.monday + timedelta(days=offset)
+        if day.day != expected:
+            problems.append(f"day {offset} is {day.day}, expected {expected}")
+    singles = [d for d in plan.days if d.kind == KIND_SINGLE]
+    threes = [d for d in plan.days if d.kind == KIND_THREE]
+    if len(singles) != 1:
+        problems.append(f"{len(singles)} single-push days, expected 1")
+    elif len(singles[0].push_times) != 1:
+        problems.append("single-push day must have exactly 1 push time")
+    if len(threes) != 1:
+        problems.append(f"{len(threes)} three-push days, expected 1")
+    elif len(threes[0].push_times) != 3:
+        problems.append("three-push day must have exactly 3 push times")
+    else:
+        times = sorted(threes[0].push_times)
+        for a, b in zip(times, times[1:]):
+            if b - a < PUSH_MIN_SEPARATION:
+                problems.append("three-push day push times are under 2h apart")
+                break
+    for day in plan.days:
+        if day.kind == KIND_STANDARD:
+            if day.push_times:
+                problems.append(f"{day.day}: standard day has fixed push times")
+            if not 3 <= len(day.opportunity_times) <= 10:
+                problems.append(
+                    f"{day.day}: standard day has "
+                    f"{len(day.opportunity_times)} opportunities, expected 3-10"
+                )
+        elif day.opportunity_times:
+            problems.append(f"{day.day}: special day has opportunity times")
+    return problems
