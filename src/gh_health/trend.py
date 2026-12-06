@@ -52,3 +52,18 @@ def success_trend(runs: list[dict], *, window: int = 5) -> dict[str, float | Non
         recent = _rate(outcomes[-window:])
         result[name] = recent - previous
     return result
+
+
+def trend_label(delta: float | None, *, epsilon: float = 0.05) -> str:
+    """Human label for a success_trend delta.
+
+    None (insufficient history) is "insufficient data"; deltas within
+    +/-epsilon count as "flat" so noise is not reported as movement.
+    """
+    if delta is None:
+        return "insufficient data"
+    if delta > epsilon:
+        return "improving"
+    if delta < -epsilon:
+        return "declining"
+    return "flat"
