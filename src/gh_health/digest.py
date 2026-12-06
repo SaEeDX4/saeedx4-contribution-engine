@@ -7,7 +7,9 @@ Pure: the caller supplies the runs and the label; no clock is read.
 
 from __future__ import annotations
 
+from .flaky import detect_flaky
 from .report import summarize_runs
+from .trend import success_trend, trend_label
 
 
 def build_digest(runs: list[dict], week_label: str) -> str:
@@ -31,4 +33,18 @@ def build_digest(runs: list[dict], week_label: str) -> str:
         )
     if not health:
         lines.append("- No workflow runs recorded.")
+    flaky = detect_flaky(runs)
+    lines += ["", "## Flaky workflows", ""]
+    if flaky:
+        for name in flaky:
+            lines.append(f"- {name}")
+    else:
+        lines.append("None detected.")
+    trends = success_trend(runs)
+    lines += ["", "## Success-rate trend", ""]
+    if trends:
+        for name in sorted(trends):
+            lines.append(f"- {name}: {trend_label(trends[name])}")
+    else:
+        lines.append("No workflow runs recorded.")
     return "\n".join(lines) + "\n"
