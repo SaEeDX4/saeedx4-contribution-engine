@@ -64,6 +64,16 @@ class PushLedger:
             if c["date"] == day.isoformat() and c["status"] == "pushed"
         )
 
+    def claims_on(self, day: date) -> list[dict]:
+        """All push claims recorded for a local date, key included,
+        sorted by key — the audit view behind pushes_on()."""
+        rows = [
+            {**claim, "key": key}
+            for key, claim in self.state["claims"].items()
+            if claim["date"] == day.isoformat()
+        ]
+        return sorted(rows, key=lambda r: r["key"])
+
     def metric(self, kind: str) -> int:
         return sum(1 for e in self.state["events"] if e["metric"] == kind)
 
