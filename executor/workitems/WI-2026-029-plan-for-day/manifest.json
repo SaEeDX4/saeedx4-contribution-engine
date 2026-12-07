@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_weekly_plan_for_day.py -q",
+ "commit_subject": "feat(planner): add plan_for_day lookup",
+ "files": [
+  {
+   "dest": "planner/weekly.py",
+   "source": "files/planner/weekly.py"
+  },
+  {
+   "dest": "tests/test_weekly_plan_for_day.py",
+   "source": "files/tests/test_weekly_plan_for_day.py"
+  }
+ ],
+ "id": "WI-2026-029",
+ "priority": 280,
+ "repo": "saeedx4-contribution-engine",
+ "title": "planner: plan_for_day lookup"
+}

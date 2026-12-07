@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_report_duration_stats.py -q",
+ "commit_subject": "feat(gh-health): add duration_stats summary",
+ "files": [
+  {
+   "dest": "src/gh_health/report.py",
+   "source": "files/src/gh_health/report.py"
+  },
+  {
+   "dest": "tests/test_report_duration_stats.py",
+   "source": "files/tests/test_report_duration_stats.py"
+  }
+ ],
+ "id": "WI-2026-025",
+ "priority": 240,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health: duration_stats summary"
+}

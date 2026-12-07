@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_cli_trend.py -q",
+ "commit_subject": "feat(gh-health): add --trend flag to the CLI",
+ "files": [
+  {
+   "dest": "src/gh_health/cli.py",
+   "source": "files/src/gh_health/cli.py"
+  },
+  {
+   "dest": "tests/test_cli_trend.py",
+   "source": "files/tests/test_cli_trend.py"
+  }
+ ],
+ "id": "WI-2026-023",
+ "priority": 220,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health CLI: --trend flag"
+}

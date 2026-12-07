@@ -22,3 +22,12 @@ the highest ready item; if none is ready, the slot is a recorded no-op.
 - Weekly health digest generator — specified and staged as WI-2026-006.
 - Success-rate trend per workflow — staged as WI-2026-010.
 - Anchor-fragment checking for the Markdown link checker — staged as WI-2026-011.
+- Per-workflow flakiness scores (flaky_scores) — staged as WI-2026-022.
+- CLI --trend flag (markdown section + JSON trend payload) — staged as WI-2026-023.
+- Digest slowest-workflows section (median duration, top 3) — staged as WI-2026-024.
+- Per-workflow duration statistics (duration_stats) — staged as WI-2026-025.
+- Coverage gate --format json verdict — staged as WI-2026-026.
+- Reference-style link definition checking (the checker's documented
+  but unimplemented half) — staged as WI-2026-027.
+- Ledger day_summary audit view — staged as WI-2026-028.
+- plan_for_day lookup for week plans — staged as WI-2026-029.
