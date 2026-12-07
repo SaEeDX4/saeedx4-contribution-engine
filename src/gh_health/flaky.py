@@ -72,3 +72,23 @@ def flakiness_score(runs: list[dict]) -> float:
     if len(sequence) < 2:
         return 0.0
     return count_transitions(sequence) / (len(sequence) - 1)
+
+
+def flaky_scores(runs: list[dict]) -> dict[str, float]:
+    """Per-workflow flakiness score for a mixed run list.
+
+    Groups runs by workflow (the same grouping detect_flaky uses) and
+    maps each workflow with at least two finished outcomes to its
+    flakiness_score. Workflows with less data are omitted rather than
+    scored 0.0, which would claim a steadiness we cannot know.
+    """
+    by_name: dict[str, list[dict]] = {}
+    for run in runs:
+        name = str(run.get("name") or run.get("workflow_id") or "unknown")
+        by_name.setdefault(name, []).append(run)
+    scores: dict[str, float] = {}
+    for name in sorted(by_name):
+        group = by_name[name]
+        if len(outcome_sequence(group)) >= 2:
+            scores[name] = flakiness_score(group)
+    return scores
