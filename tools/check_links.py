@@ -80,11 +80,39 @@ def broken_anchors(root: Path) -> list[tuple[Path, str]]:
     return broken
 
 
+_REFERENCE_DEF = re.compile(r"^\[([^\]]+)\]:\s*(\S+)", re.MULTILINE)
+
+
+def reference_targets(markdown: str) -> list[str]:
+    """Relative targets of reference-style link definitions.
+
+    Definitions look like ``[label]: target`` on their own line. The
+    module docstring has always promised to check them; until now only
+    inline links were extracted. Footnote definitions (``[^x]: ...``)
+    are not links and are skipped, as are external URLs and pure
+    anchors — the same rules local_targets applies to inline links.
+    """
+    targets = []
+    for label, raw in _REFERENCE_DEF.findall(markdown):
+        if label.startswith("^"):
+            continue  # footnote definition, not a link
+        if raw.startswith("#"):
+            continue
+        parsed = urlparse(raw)
+        if parsed.scheme or parsed.netloc:
+            continue
+        path = unquote(parsed.path)
+        if path:
+            targets.append(path)
+    return targets
+
+
 def broken_links(root: Path) -> list[tuple[Path, str]]:
     """(file, target) pairs whose relative target does not exist."""
     broken: list[tuple[Path, str]] = []
     for md_file in sorted(root.rglob("*.md")):
-        for target in local_targets(md_file.read_text(encoding="utf-8")):
+        text = md_file.read_text(encoding="utf-8")
+        for target in local_targets(text) + reference_targets(text):
             if not (md_file.parent / target).exists():
                 broken.append((md_file, target))
     return broken
