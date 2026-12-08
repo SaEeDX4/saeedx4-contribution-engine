@@ -172,3 +172,29 @@ def render_csv(health: list[WorkflowHealth]) -> str:
             ]
         )
     return buffer.getvalue()
+
+
+def duration_stats(runs: list[dict]) -> dict[str, dict]:
+    """Per-workflow duration statistics over completed runs.
+
+    Maps each workflow name to {"count", "mean_seconds",
+    "median_seconds", "max_seconds"} computed from the same usable
+    timestamps summarize_runs uses for its median. Workflows with no
+    completed run carrying usable timestamps are omitted.
+    """
+    durations: dict[str, list[float]] = {}
+    for run in runs:
+        duration = _duration_seconds(run)
+        if duration is None:
+            continue
+        name = str(run.get("name") or run.get("workflow_id") or "unknown")
+        durations.setdefault(name, []).append(duration)
+    return {
+        name: {
+            "count": len(values),
+            "mean_seconds": sum(values) / len(values),
+            "median_seconds": statistics.median(values),
+            "max_seconds": max(values),
+        }
+        for name, values in sorted(durations.items())
+    }
