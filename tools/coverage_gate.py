@@ -62,6 +62,12 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Also fail when any single file is under this percent.",
     )
+    parser.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="Output format (default: text).",
+    )
     args = parser.parse_args(argv)
     path = Path(args.report)
     if not path.exists():
@@ -73,15 +79,27 @@ def main(argv: list[str] | None = None) -> int:
     except (json.JSONDecodeError, ValueError) as exc:
         print(f"error: invalid coverage report: {exc}", file=sys.stderr)
         return 2
-    state = "PASS" if passed else "FAIL"
-    print(f"coverage {percent:.1f}% vs threshold {args.threshold:.1f}%: {state}")
+    below: list[tuple[str, float]] = []
     if args.per_file_threshold is not None:
         below = files_below(report, args.per_file_threshold)
-        for path, pct in below:
-            print(f"file {path}: {pct:.1f}% under per-file threshold "
-                  f"{args.per_file_threshold:.1f}%")
         if below:
             passed = False
+    if args.format == "json":
+        print(json.dumps({
+            "percent_covered": percent,
+            "threshold": args.threshold,
+            "per_file_threshold": args.per_file_threshold,
+            "files_below": [
+                {"path": path, "percent_covered": pct} for path, pct in below
+            ],
+            "passed": passed,
+        }, indent=2))
+        return 0 if passed else 1
+    state = "PASS" if passed else "FAIL"
+    print(f"coverage {percent:.1f}% vs threshold {args.threshold:.1f}%: {state}")
+    for path, pct in below:
+        print(f"file {path}: {pct:.1f}% under per-file threshold "
+              f"{args.per_file_threshold:.1f}%")
     return 0 if passed else 1
 
 
