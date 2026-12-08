@@ -47,4 +47,15 @@ def build_digest(runs: list[dict], week_label: str) -> str:
             lines.append(f"- {name}: {trend_label(trends[name])}")
     else:
         lines.append("No workflow runs recorded.")
+    slowest = sorted(
+        (h for h in health if h.median_duration_seconds is not None),
+        key=lambda h: h.median_duration_seconds,
+        reverse=True,
+    )[:3]
+    lines += ["", "## Slowest workflows", ""]
+    if slowest:
+        for h in slowest:
+            lines.append(f"- {h.name}: median {h.median_duration_seconds:.0f}s")
+    else:
+        lines.append("No duration data.")
     return "\n".join(lines) + "\n"
