@@ -7,6 +7,7 @@ import json
 import sys
 
 from .flaky import detect_flaky
+from .trend import success_trend, trend_label
 from .report import render_csv, render_json, render_markdown, summarize_runs
 
 
@@ -22,6 +23,11 @@ def main(argv: list[str] | None = None) -> int:
         "--flaky",
         action="store_true",
         help="Include flaky-workflow detection in the output.",
+    )
+    parser.add_argument(
+        "--trend",
+        action="store_true",
+        help="Include per-workflow success-rate trend in the output.",
     )
     parser.add_argument(
         "--format",
@@ -42,9 +48,15 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(render_csv(health))
         return 0
     if args.format == "json":
-        if args.flaky:
+        if args.flaky or args.trend:
             payload = json.loads(render_json(health))
-            payload["flaky_workflows"] = detect_flaky(runs)
+            if args.flaky:
+                payload["flaky_workflows"] = detect_flaky(runs)
+            if args.trend:
+                payload["trend"] = {
+                    name: {"delta": delta, "label": trend_label(delta)}
+                    for name, delta in sorted(success_trend(runs).items())
+                }
             sys.stdout.write(json.dumps(payload, indent=2) + "\n")
         else:
             sys.stdout.write(render_json(health))
@@ -58,6 +70,14 @@ def main(argv: list[str] | None = None) -> int:
                     sys.stdout.write(f"- {name}\n")
             else:
                 sys.stdout.write("None detected.\n")
+        if args.trend:
+            trends = success_trend(runs)
+            sys.stdout.write("\n## Success-rate trend\n\n")
+            if trends:
+                for name in sorted(trends):
+                    sys.stdout.write(f"- {name}: {trend_label(trends[name])}\n")
+            else:
+                sys.stdout.write("No workflow runs recorded.\n")
     return 0
 
 
