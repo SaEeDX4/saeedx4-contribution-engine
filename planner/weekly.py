@@ -255,3 +255,15 @@ def validate_plan(plan: WeekPlan) -> list[str]:
         elif day.opportunity_times:
             problems.append(f"{day.day}: special day has opportunity times")
     return problems
+
+
+def plan_for_day(plan: WeekPlan, day: date) -> WeekDayPlan | None:
+    """The plan entry for one local date, or None outside the week.
+
+    Reporting and verification reason one day at a time; this is the
+    lookup they share instead of scanning plan.days ad hoc.
+    """
+    for entry in plan.days:
+        if entry.day == day:
+            return entry
+    return None
