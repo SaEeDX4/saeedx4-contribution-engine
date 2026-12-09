@@ -74,6 +74,28 @@ class PushLedger:
         ]
         return sorted(rows, key=lambda r: r["key"])
 
+    def day_summary(self, day: date) -> dict:
+        """Status counts for one local date, built on claims_on().
+
+        {"date", "pushed", "noop", "claimed", "repos"} — the compact
+        audit line behind the verification sweeps' per-day checks;
+        "repos" is the sorted set of repos holding a claim that day.
+        """
+        rows = self.claims_on(day)
+        summary: dict = {
+            "date": day.isoformat(),
+            "pushed": 0,
+            "noop": 0,
+            "claimed": 0,
+        }
+        repos = set()
+        for row in rows:
+            if row["status"] in ("pushed", "noop", "claimed"):
+                summary[row["status"]] += 1
+            repos.add(row["repo"])
+        summary["repos"] = sorted(repos)
+        return summary
+
     def metric(self, kind: str) -> int:
         return sum(1 for e in self.state["events"] if e["metric"] == kind)
 
