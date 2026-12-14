@@ -31,3 +31,12 @@ the highest ready item; if none is ready, the slot is a recorded no-op.
   but unimplemented half) — staged as WI-2026-027.
 - Ledger day_summary audit view — staged as WI-2026-028.
 - plan_for_day lookup for week plans — staged as WI-2026-029.
+- CLI --digest flag exposing the weekly digest generator — staged as WI-2026-030.
+- Anchor checking for reference-style link definitions — staged as WI-2026-031.
+- Link checker ignoring fenced code blocks (examples are not links) — staged as WI-2026-032.
+- validate_plan opportunity-separation and slot-date checks — staged as WI-2026-033.
+- Ledger week_summary audit view — staged as WI-2026-034.
+- Duplicate-check tolerance for malformed run entries — staged as WI-2026-035.
+- Work-item manifest validation at load (duplicate ids, escaping dests,
+  missing sources) — staged as WI-2026-036.
+- Current failure streaks per workflow, surfaced in the digest — staged as WI-2026-037.

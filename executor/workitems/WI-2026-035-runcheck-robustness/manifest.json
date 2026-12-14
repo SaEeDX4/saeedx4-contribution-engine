@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_runcheck_robustness.py -q",
+ "commit_subject": "fix(verify): tolerate malformed run entries in the duplicate check",
+ "files": [
+  {
+   "dest": "verify/runcheck.py",
+   "source": "files/verify/runcheck.py"
+  },
+  {
+   "dest": "tests/test_runcheck_robustness.py",
+   "source": "files/tests/test_runcheck_robustness.py"
+  }
+ ],
+ "id": "WI-2026-035",
+ "priority": 340,
+ "repo": "saeedx4-contribution-engine",
+ "title": "verify runcheck: tolerate malformed run entries"
+}

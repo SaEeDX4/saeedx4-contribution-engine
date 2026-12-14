@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_cli_digest.py -q",
+ "commit_subject": "feat(gh-health): add --digest flag to the CLI",
+ "files": [
+  {
+   "dest": "src/gh_health/cli.py",
+   "source": "files/src/gh_health/cli.py"
+  },
+  {
+   "dest": "tests/test_cli_digest.py",
+   "source": "files/tests/test_cli_digest.py"
+  }
+ ],
+ "id": "WI-2026-030",
+ "priority": 290,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health CLI: --digest flag for the weekly digest"
+}

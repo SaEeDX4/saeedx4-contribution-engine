@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_workitems_validation.py -q",
+ "commit_subject": "fix(executor): validate work-item manifests at load time",
+ "files": [
+  {
+   "dest": "executor/workitems.py",
+   "source": "files/executor/workitems.py"
+  },
+  {
+   "dest": "tests/test_workitems_validation.py",
+   "source": "files/tests/test_workitems_validation.py"
+  }
+ ],
+ "id": "WI-2026-036",
+ "priority": 350,
+ "repo": "saeedx4-contribution-engine",
+ "title": "executor: validate work-item manifests at load"
+}

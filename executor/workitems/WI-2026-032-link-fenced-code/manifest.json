@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_check_links_fences.py -q",
+ "commit_subject": "fix(tools): ignore links and headings inside fenced code",
+ "files": [
+  {
+   "dest": "tools/check_links.py",
+   "source": "files/tools/check_links.py"
+  },
+  {
+   "dest": "tests/test_check_links_fences.py",
+   "source": "files/tests/test_check_links_fences.py"
+  }
+ ],
+ "id": "WI-2026-032",
+ "priority": 310,
+ "repo": "saeedx4-contribution-engine",
+ "title": "Link checker: ignore fenced code blocks"
+}
