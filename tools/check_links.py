@@ -67,7 +67,8 @@ def broken_anchors(root: Path) -> list[tuple[Path, str]]:
 
     for md_file in sorted(root.rglob("*.md")):
         text = md_file.read_text(encoding="utf-8")
-        for raw in INLINE_LINK.findall(text):
+        raws = INLINE_LINK.findall(text) + _reference_raws(text)
+        for raw in raws:
             parsed = urlparse(raw)
             if parsed.scheme or parsed.netloc or not parsed.fragment:
                 continue
@@ -81,6 +82,18 @@ def broken_anchors(root: Path) -> list[tuple[Path, str]]:
 
 
 _REFERENCE_DEF = re.compile(r"^\[([^\]]+)\]:\s*(\S+)", re.MULTILINE)
+
+
+def _reference_raws(markdown: str) -> list[str]:
+    """Raw targets of reference definitions, fragments included.
+
+    broken_anchors needs the fragment that reference_targets strips;
+    footnote definitions are skipped here for the same reason.
+    """
+    return [
+        raw for label, raw in _REFERENCE_DEF.findall(markdown)
+        if not label.startswith("^")
+    ]
 
 
 def reference_targets(markdown: str) -> list[str]:
