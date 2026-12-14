@@ -40,3 +40,18 @@ the highest ready item; if none is ready, the slot is a recorded no-op.
 - Work-item manifest validation at load (duplicate ids, escaping dests,
   missing sources) — staged as WI-2026-036.
 - Current failure streaks per workflow, surfaced in the digest — staged as WI-2026-037.
+- CLI --streaks flag exposing failure streaks (markdown + JSON) — specified as WI-2026-038.
+- Mixed naive/aware timestamp normalization in gh-health (sort/duration
+  crash on unparseable or naive API timestamps) — specified as WI-2026-039.
+- Ledger claims reserving combined-cap room until resolved (two claims
+  on a Single Push Day could both record pushes) — specified as WI-2026-040.
+- Link checker ignoring inline code spans (syntax examples are not
+  links) — specified as WI-2026-041.
+- GitHub duplicate-heading anchor disambiguation (#setup-1, #setup-2)
+  in the link checker — specified as WI-2026-042.
+- Coverage gate tolerance for malformed per-file percents and 0-100
+  threshold validation — specified as WI-2026-043.
+- validate_plan unknown day kinds, Monday anchor, and timezone-naive
+  slot checks — specified as WI-2026-044.
+- Work-item manifest source-escape, duplicate-dest, and priority-type
+  validation at load — specified as WI-2026-045.

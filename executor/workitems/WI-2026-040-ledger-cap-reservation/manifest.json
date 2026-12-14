@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_accounting_cap_reservation.py -q",
+ "commit_subject": "fix(planner): claims reserve combined-cap room until resolved",
+ "files": [
+  {
+   "dest": "planner/accounting.py",
+   "source": "files/planner/accounting.py"
+  },
+  {
+   "dest": "tests/test_accounting_cap_reservation.py",
+   "source": "files/tests/test_accounting_cap_reservation.py"
+  }
+ ],
+ "id": "WI-2026-040",
+ "priority": 390,
+ "repo": "saeedx4-contribution-engine",
+ "title": "planner accounting: claims reserve cap room"
+}

@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_workitems_source_validation.py -q",
+ "commit_subject": "fix(executor): validate manifest sources, duplicate dests, priority",
+ "files": [
+  {
+   "dest": "executor/workitems.py",
+   "source": "files/executor/workitems.py"
+  },
+  {
+   "dest": "tests/test_workitems_source_validation.py",
+   "source": "files/tests/test_workitems_source_validation.py"
+  }
+ ],
+ "id": "WI-2026-045",
+ "priority": 440,
+ "repo": "saeedx4-contribution-engine",
+ "title": "executor: validate manifest sources, dests, priority"
+}
