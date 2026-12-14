@@ -21,11 +21,33 @@ from urllib.parse import unquote, urlparse
 
 INLINE_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 
+_FENCE = re.compile(r"^(```|~~~)", re.MULTILINE)
+
+
+def _strip_fenced_code(markdown: str) -> str:
+    """Markdown with fenced code blocks removed.
+
+    Links and headings inside ``` / ~~~ fences are examples being
+    shown, not links to follow or anchors that exist; scanning them
+    produces false broken-link reports on docs that document Markdown
+    syntax itself. An unclosed fence swallows the rest of the file,
+    which is also how renderers treat it.
+    """
+    kept: list[str] = []
+    in_fence = False
+    for line in markdown.splitlines():
+        if _FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if not in_fence:
+            kept.append(line)
+    return "\n".join(kept)
+
 
 def local_targets(markdown: str) -> list[str]:
     """Relative link targets found in a Markdown document."""
     targets = []
-    for raw in INLINE_LINK.findall(markdown):
+    for raw in INLINE_LINK.findall(_strip_fenced_code(markdown)):
         if raw.startswith("#"):
             continue
         parsed = urlparse(raw)
@@ -51,7 +73,8 @@ _HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$", re.MULTILINE)
 
 def heading_slugs(markdown: str) -> set[str]:
     """Anchor slugs of all ATX headings in a Markdown document."""
-    return {slugify(m.group(1).replace("`", "")) for m in _HEADING.finditer(markdown)}
+    text = _strip_fenced_code(markdown)
+    return {slugify(m.group(1).replace("`", "")) for m in _HEADING.finditer(text)}
 
 
 def broken_anchors(root: Path) -> list[tuple[Path, str]]:
@@ -66,7 +89,7 @@ def broken_anchors(root: Path) -> list[tuple[Path, str]]:
         return slug_cache[path]
 
     for md_file in sorted(root.rglob("*.md")):
-        text = md_file.read_text(encoding="utf-8")
+        text = _strip_fenced_code(md_file.read_text(encoding="utf-8"))
         raws = INLINE_LINK.findall(text) + _reference_raws(text)
         for raw in raws:
             parsed = urlparse(raw)
@@ -91,7 +114,7 @@ def _reference_raws(markdown: str) -> list[str]:
     footnote definitions are skipped here for the same reason.
     """
     return [
-        raw for label, raw in _REFERENCE_DEF.findall(markdown)
+        raw for label, raw in _REFERENCE_DEF.findall(_strip_fenced_code(markdown))
         if not label.startswith("^")
     ]
 
@@ -106,7 +129,7 @@ def reference_targets(markdown: str) -> list[str]:
     anchors — the same rules local_targets applies to inline links.
     """
     targets = []
-    for label, raw in _REFERENCE_DEF.findall(markdown):
+    for label, raw in _REFERENCE_DEF.findall(_strip_fenced_code(markdown)):
         if label.startswith("^"):
             continue  # footnote definition, not a link
         if raw.startswith("#"):
