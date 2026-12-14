@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 
+from .digest import build_digest
 from .flaky import detect_flaky
 from .trend import success_trend, trend_label
 from .report import render_csv, render_json, render_markdown, summarize_runs
@@ -30,6 +31,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Include per-workflow success-rate trend in the output.",
     )
     parser.add_argument(
+        "--digest",
+        metavar="WEEK_LABEL",
+        default=None,
+        help="Print the weekly health digest for WEEK_LABEL "
+        "(e.g. 2026-W50) instead of the report.",
+    )
+    parser.add_argument(
         "--format",
         choices=("markdown", "json", "csv"),
         default="markdown",
@@ -43,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: invalid JSON input: {exc}", file=sys.stderr)
         return 2
     runs = data.get("workflow_runs", []) if isinstance(data, dict) else []
+    if args.digest is not None:
+        sys.stdout.write(build_digest(runs, args.digest))
+        return 0
     health = summarize_runs(runs)
     if args.format == "csv":
         sys.stdout.write(render_csv(health))
