@@ -22,7 +22,7 @@ name: Schedule watchdog (recovery)
 #   (independent of GitHub) still detects and reports missed slots.
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
