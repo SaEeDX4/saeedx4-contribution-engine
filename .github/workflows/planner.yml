@@ -11,6 +11,7 @@ name: Daily planner (pilot — dry run)
 on:
   schedule:
     - cron: "12 15,16 * * *"
+    - cron: "42 15,16 * * *"
   workflow_dispatch:
     inputs:
       slot:
