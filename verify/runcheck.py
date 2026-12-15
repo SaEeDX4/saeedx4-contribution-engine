@@ -32,16 +32,36 @@ def prior_run_in_window(
     [slot_at - EARLY, now) — evidence the slot was already executed."""
     start = slot_at - EARLY
     for run in runs:
+        if not isinstance(run, dict):
+            continue
         if str(run.get("id")) == str(current_run_id):
             continue
         if run.get("status") != "completed":
             continue
-        created = datetime.fromisoformat(
-            run["created_at"].replace("Z", "+00:00")
-        )
+        created = _parse_created(run.get("created_at"))
+        if created is None:
+            continue  # malformed entry: no evidence, never a crash
         if start.astimezone(timezone.utc) <= created < now.astimezone(timezone.utc):
             return run
     return None
+
+
+def _parse_created(value: object) -> datetime | None:
+    """Parse an API created_at into an aware UTC datetime, or None.
+
+    Naive timestamps are read as UTC (the API always sends Z); a
+    missing or unparseable value yields None so the caller skips the
+    entry instead of crashing the duplicate check.
+    """
+    if not isinstance(value, str):
+        return None
+    try:
+        created = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    return created.astimezone(timezone.utc)
 
 
 def find_prior_run(workflow_file: str, slot_at: datetime) -> dict | None:
