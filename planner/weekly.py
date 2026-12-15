@@ -38,6 +38,9 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo("America/Vancouver")
 DAY = timedelta(hours=24)
 PUSH_MIN_SEPARATION = timedelta(hours=2)
+# Mirrors planner.MIN_SEPARATION: standard-day opportunities are
+# drawn at least 90 minutes apart; validate_plan enforces it too.
+OPPORTUNITY_MIN_SEPARATION = timedelta(minutes=90)
 
 KIND_SINGLE = "single_push"
 KIND_THREE = "three_push"
@@ -254,6 +257,16 @@ def validate_plan(plan: WeekPlan) -> list[str]:
                 )
         elif day.opportunity_times:
             problems.append(f"{day.day}: special day has opportunity times")
+        for slot in day.push_times + day.opportunity_times:
+            if slot.astimezone(TZ).date() != day.day:
+                problems.append(f"{day.day}: slot {slot.isoformat()} is not on that day")
+        opps = sorted(day.opportunity_times)
+        for a, b in zip(opps, opps[1:]):
+            if b - a < OPPORTUNITY_MIN_SEPARATION:
+                problems.append(
+                    f"{day.day}: opportunities are under 90 minutes apart"
+                )
+                break
     return problems
 
 
