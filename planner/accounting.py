@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 AUTHORIZED_REPOS = ("saeedx4-contribution-engine", "saeedx4-achievement-lab")
@@ -95,6 +95,27 @@ class PushLedger:
             repos.add(row["repo"])
         summary["repos"] = sorted(repos)
         return summary
+
+    def week_summary(self, monday: date) -> dict:
+        """Audit view of one Mon-Sun week, built on day_summary().
+
+        {"week_id", "monday", "days": [7 day summaries Mon..Sun],
+        "pushed", "noop", "claimed"} — the weekly compliance check
+        reads this instead of stitching seven day_summary calls (and
+        their totals) together by hand.
+        """
+        if monday.weekday() != 0:
+            raise ValueError("week must start on a Monday")
+        days = [self.day_summary(monday + timedelta(days=i)) for i in range(7)]
+        iso = monday.isocalendar()
+        return {
+            "week_id": f"{iso.year}-W{iso.week:02d}",
+            "monday": monday.isoformat(),
+            "days": days,
+            "pushed": sum(d["pushed"] for d in days),
+            "noop": sum(d["noop"] for d in days),
+            "claimed": sum(d["claimed"] for d in days),
+        }
 
     def metric(self, kind: str) -> int:
         return sum(1 for e in self.state["events"] if e["metric"] == kind)
