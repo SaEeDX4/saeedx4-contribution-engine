@@ -13,7 +13,7 @@ name: Production executor
 # design that passed K3 in round 5 (2026-11-29).
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "13,43 * * * *"
   workflow_dispatch:
     inputs:
       slot:
