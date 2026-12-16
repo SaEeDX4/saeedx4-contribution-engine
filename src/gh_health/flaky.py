@@ -10,16 +10,21 @@ ignored. Pure functions over GitHub run dicts; no network, no clock.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def _parse_ts(value: object) -> datetime | None:
     if not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
+    # Naive timestamps are read as UTC (the API always sends Z) so
+    # parsed values are always aware and mutually comparable.
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
 
 
 def outcome_sequence(runs: list[dict]) -> list[str]:
@@ -35,7 +40,7 @@ def outcome_sequence(runs: list[dict]) -> list[str]:
         if run.get("status") == "completed"
         and run.get("conclusion") in ("success", "failure")
     ]
-    finished.sort(key=lambda r: _parse_ts(r.get("created_at")) or datetime.min)
+    finished.sort(key=lambda r: _parse_ts(r.get("created_at")) or datetime.min.replace(tzinfo=timezone.utc))
     return ["S" if run["conclusion"] == "success" else "F" for run in finished]
 
 

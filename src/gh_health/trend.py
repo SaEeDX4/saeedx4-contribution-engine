@@ -9,16 +9,21 @@ from insufficient data. Pure functions; no network, no clock.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def _parse_ts(value: object) -> datetime | None:
     if not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
+    # Naive timestamps are read as UTC (the API always sends Z) so
+    # parsed values are always aware and mutually comparable.
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
 
 
 def _finished_outcomes(runs: list[dict]) -> list[bool]:
@@ -28,7 +33,7 @@ def _finished_outcomes(runs: list[dict]) -> list[bool]:
         if run.get("status") == "completed"
         and run.get("conclusion") in ("success", "failure")
     ]
-    finished.sort(key=lambda r: _parse_ts(r.get("created_at")) or datetime.min)
+    finished.sort(key=lambda r: _parse_ts(r.get("created_at")) or datetime.min.replace(tzinfo=timezone.utc))
     return [run["conclusion"] == "success" for run in finished]
 
 
