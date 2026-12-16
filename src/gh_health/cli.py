@@ -7,7 +7,7 @@ import json
 import sys
 
 from .digest import build_digest
-from .flaky import detect_flaky
+from .flaky import detect_flaky, failure_streaks
 from .trend import success_trend, trend_label
 from .report import render_csv, render_json, render_markdown, summarize_runs
 
@@ -29,6 +29,11 @@ def main(argv: list[str] | None = None) -> int:
         "--trend",
         action="store_true",
         help="Include per-workflow success-rate trend in the output.",
+    )
+    parser.add_argument(
+        "--streaks",
+        action="store_true",
+        help="Include current consecutive-failure streaks in the output.",
     )
     parser.add_argument(
         "--digest",
@@ -59,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(render_csv(health))
         return 0
     if args.format == "json":
-        if args.flaky or args.trend:
+        if args.flaky or args.trend or args.streaks:
             payload = json.loads(render_json(health))
             if args.flaky:
                 payload["flaky_workflows"] = detect_flaky(runs)
@@ -67,6 +72,11 @@ def main(argv: list[str] | None = None) -> int:
                 payload["trend"] = {
                     name: {"delta": delta, "label": trend_label(delta)}
                     for name, delta in sorted(success_trend(runs).items())
+                }
+            if args.streaks:
+                payload["failure_streaks"] = {
+                    name: streak
+                    for name, streak in sorted(failure_streaks(runs).items())
                 }
             sys.stdout.write(json.dumps(payload, indent=2) + "\n")
         else:
@@ -89,6 +99,18 @@ def main(argv: list[str] | None = None) -> int:
                     sys.stdout.write(f"- {name}: {trend_label(trends[name])}\n")
             else:
                 sys.stdout.write("No workflow runs recorded.\n")
+        if args.streaks:
+            streaks = {
+                n: s for n, s in failure_streaks(runs).items() if s >= 1
+            }
+            sys.stdout.write("\n## Current failure streaks\n\n")
+            if streaks:
+                for name in sorted(streaks, key=lambda n: (-streaks[n], n)):
+                    sys.stdout.write(
+                        f"- {name}: {streaks[name]} consecutive failure(s)\n"
+                    )
+            else:
+                sys.stdout.write("None.\n")
     return 0
 
 
