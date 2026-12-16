@@ -43,9 +43,26 @@ def load_workitems(root: Path) -> list[WorkItem]:
     items: list[WorkItem] = []
     if not base.exists():
         return items
+    seen_ids: set[str] = set()
     for manifest_path in sorted(base.glob("*/manifest.json")):
         data = json.loads(manifest_path.read_text())
         item_dir = manifest_path.parent
+        item_id = data["id"]
+        if item_id in seen_ids:
+            raise ValueError(f"duplicate work item id: {item_id}")
+        seen_ids.add(item_id)
+        if not data["files"]:
+            raise ValueError(f"{item_id}: manifest lists no files")
+        for entry in data["files"]:
+            dest = Path(entry["dest"])
+            if dest.is_absolute() or ".." in dest.parts:
+                raise ValueError(
+                    f"{item_id}: dest escapes the repository: {entry['dest']}"
+                )
+            if not (item_dir / entry["source"]).is_file():
+                raise ValueError(
+                    f"{item_id}: missing source file: {entry['source']}"
+                )
         files = tuple(
             (item_dir / entry["source"], entry["dest"]) for entry in data["files"]
         )
