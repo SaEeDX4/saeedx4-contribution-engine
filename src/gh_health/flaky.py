@@ -92,3 +92,31 @@ def flaky_scores(runs: list[dict]) -> dict[str, float]:
         if len(outcome_sequence(group)) >= 2:
             scores[name] = flakiness_score(group)
     return scores
+
+
+def failure_streaks(runs: list[dict]) -> dict[str, int]:
+    """Current consecutive-failure streak per workflow.
+
+    Counts trailing failures in each workflow's outcome sequence:
+    0 when the latest finished run succeeded, N when the last N
+    finished runs all failed. Workflows with no finished outcome
+    are omitted — no streak is claimed from no data. This is the
+    complement of flakiness: alternating outcomes score high there
+    and 0-1 here, while a hard-broken workflow streaks here.
+    """
+    by_name: dict[str, list[dict]] = {}
+    for run in runs:
+        name = str(run.get("name") or run.get("workflow_id") or "unknown")
+        by_name.setdefault(name, []).append(run)
+    streaks: dict[str, int] = {}
+    for name in sorted(by_name):
+        sequence = outcome_sequence(by_name[name])
+        if not sequence:
+            continue
+        streak = 0
+        for outcome in reversed(sequence):
+            if outcome != "F":
+                break
+            streak += 1
+        streaks[name] = streak
+    return streaks

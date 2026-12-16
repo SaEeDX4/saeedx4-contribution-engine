@@ -7,7 +7,7 @@ Pure: the caller supplies the runs and the label; no clock is read.
 
 from __future__ import annotations
 
-from .flaky import detect_flaky
+from .flaky import detect_flaky, failure_streaks
 from .report import summarize_runs
 from .trend import success_trend, trend_label
 
@@ -47,6 +47,13 @@ def build_digest(runs: list[dict], week_label: str) -> str:
             lines.append(f"- {name}: {trend_label(trends[name])}")
     else:
         lines.append("No workflow runs recorded.")
+    streaks = {n: s for n, s in failure_streaks(runs).items() if s >= 2}
+    lines += ["", "## Current failure streaks", ""]
+    if streaks:
+        for name in sorted(streaks, key=lambda n: (-streaks[n], n)):
+            lines.append(f"- {name}: {streaks[name]} consecutive failure(s)")
+    else:
+        lines.append("None.")
     slowest = sorted(
         (h for h in health if h.median_duration_seconds is not None),
         key=lambda h: h.median_duration_seconds,
