@@ -23,11 +23,19 @@ def percent_covered(report: dict) -> float:
     totals = report.get("totals")
     if not isinstance(totals, dict) or "percent_covered" not in totals:
         raise ValueError("report has no totals.percent_covered")
-    return float(totals["percent_covered"])
+    value = totals["percent_covered"]
+    if isinstance(value, bool):
+        raise ValueError("totals.percent_covered is not a number")
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        raise ValueError("totals.percent_covered is not a number") from None
 
 
 def evaluate(report: dict, threshold: float) -> tuple[bool, float]:
     """(passed, percent) for the report against the threshold."""
+    if not 0.0 <= threshold <= 100.0:
+        raise ValueError(f"threshold {threshold} is outside 0-100")
     percent = percent_covered(report)
     return percent >= threshold, percent
 
@@ -46,7 +54,12 @@ def files_below(report: dict, threshold: float) -> list[tuple[str, float]]:
         summary = data.get("summary") if isinstance(data, dict) else None
         if not isinstance(summary, dict) or "percent_covered" not in summary:
             continue
-        percent = float(summary["percent_covered"])
+        if isinstance(summary["percent_covered"], bool):
+            continue
+        try:
+            percent = float(summary["percent_covered"])
+        except (TypeError, ValueError):
+            continue  # unusable summary: skipped, never a crash
         if percent < threshold:
             below.append((path, percent))
     return below
@@ -78,6 +91,15 @@ def main(argv: list[str] | None = None) -> int:
         passed, percent = evaluate(report, args.threshold)
     except (json.JSONDecodeError, ValueError) as exc:
         print(f"error: invalid coverage report: {exc}", file=sys.stderr)
+        return 2
+    if args.per_file_threshold is not None and not (
+        0.0 <= args.per_file_threshold <= 100.0
+    ):
+        print(
+            f"error: per-file threshold {args.per_file_threshold} "
+            "is outside 0-100",
+            file=sys.stderr,
+        )
         return 2
     below: list[tuple[str, float]] = []
     if args.per_file_threshold is not None:
