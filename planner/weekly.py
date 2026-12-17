@@ -230,6 +230,8 @@ def validate_plan(plan: WeekPlan) -> list[str]:
         expected = plan.monday + timedelta(days=offset)
         if day.day != expected:
             problems.append(f"day {offset} is {day.day}, expected {expected}")
+    if plan.monday.weekday() != 0:
+        problems.append(f"monday {plan.monday} is not a Monday")
     singles = [d for d in plan.days if d.kind == KIND_SINGLE]
     threes = [d for d in plan.days if d.kind == KIND_THREE]
     if len(singles) != 1:
@@ -255,12 +257,20 @@ def validate_plan(plan: WeekPlan) -> list[str]:
                     f"{day.day}: standard day has "
                     f"{len(day.opportunity_times)} opportunities, expected 3-10"
                 )
+        elif day.kind not in (KIND_SINGLE, KIND_THREE):
+            problems.append(f"{day.day}: unknown day kind {day.kind!r}")
         elif day.opportunity_times:
             problems.append(f"{day.day}: special day has opportunity times")
         for slot in day.push_times + day.opportunity_times:
-            if slot.astimezone(TZ).date() != day.day:
+            if slot.tzinfo is None:
+                # astimezone() would read a naive slot in the host's
+                # timezone; plan slots must carry America/Vancouver.
+                problems.append(
+                    f"{day.day}: slot {slot.isoformat()} is timezone-naive"
+                )
+            elif slot.astimezone(TZ).date() != day.day:
                 problems.append(f"{day.day}: slot {slot.isoformat()} is not on that day")
-        opps = sorted(day.opportunity_times)
+        opps = sorted(t for t in day.opportunity_times if t.tzinfo is not None)
         for a, b in zip(opps, opps[1:]):
             if b - a < OPPORTUNITY_MIN_SEPARATION:
                 problems.append(
