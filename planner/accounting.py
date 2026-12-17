@@ -64,6 +64,22 @@ class PushLedger:
             if c["date"] == day.isoformat() and c["status"] == "pushed"
         )
 
+    def _reserved_on(self, day: date) -> int:
+        """Slots counting against the day's cap: claimed or pushed.
+
+        A claim reserves cap room until it resolves — counting only
+        pushed slots would let two claims on a Single Push Day both
+        record pushes and breach the combined cap. A recorded no-op
+        releases its reservation, so an empty-backlog slot never
+        blocks a later slot that day.
+        """
+        return sum(
+            1
+            for c in self.state["claims"].values()
+            if c["date"] == day.isoformat()
+            and c["status"] in ("claimed", "pushed")
+        )
+
     def claims_on(self, day: date) -> list[dict]:
         """All push claims recorded for a local date, key included,
         sorted by key — the audit view behind pushes_on()."""
@@ -145,7 +161,7 @@ class PushLedger:
         if existing is not None:
             return key  # idempotent retry — no new claim, no extra push
         cap = CAPS[day_kind]
-        if cap is not None and self.pushes_on(day) >= cap:
+        if cap is not None and self._reserved_on(day) >= cap:
             raise CapExceeded(
                 f"{day} ({day_kind}) combined push cap {cap} already reached"
             )
@@ -164,8 +180,14 @@ class PushLedger:
         claim = self.state["claims"].get(key)
         if claim is None:
             raise KeyError(f"unknown claim: {key}")
+        if commits < 0:
+            raise ValueError("commits cannot be negative")
         if claim["status"] == "pushed":
             return  # retry of the recording step itself is a no-op
+        if claim["status"] == "noop":
+            raise ValueError(
+                f"claim {key} was resolved as a no-op and cannot be pushed"
+            )
         claim["status"] = "pushed"
         self.state["events"].append(
             {"metric": "push", "key": key, "repo": claim["repo"], "date": claim["date"]}
