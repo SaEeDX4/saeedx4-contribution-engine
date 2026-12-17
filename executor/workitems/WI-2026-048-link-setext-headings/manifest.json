@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_check_links_setext.py -q",
+ "commit_subject": "fix(tools): recognise setext headings in anchor checks",
+ "files": [
+  {
+   "dest": "tools/check_links.py",
+   "source": "files/tools/check_links.py"
+  },
+  {
+   "dest": "tests/test_check_links_setext.py",
+   "source": "files/tests/test_check_links_setext.py"
+  }
+ ],
+ "id": "WI-2026-048",
+ "priority": 470,
+ "repo": "saeedx4-contribution-engine",
+ "title": "Link checker: setext heading anchors"
+}

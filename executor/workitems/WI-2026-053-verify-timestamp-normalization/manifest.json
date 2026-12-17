@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_verify_timestamps.py -q",
+ "commit_subject": "fix(verify): normalize naive timestamps in classify",
+ "files": [
+  {
+   "dest": "verify/verify.py",
+   "source": "files/verify/verify.py"
+  },
+  {
+   "dest": "tests/test_verify_timestamps.py",
+   "source": "files/tests/test_verify_timestamps.py"
+  }
+ ],
+ "id": "WI-2026-053",
+ "priority": 520,
+ "repo": "saeedx4-contribution-engine",
+ "title": "verify: normalize naive happened_at in classify"
+}

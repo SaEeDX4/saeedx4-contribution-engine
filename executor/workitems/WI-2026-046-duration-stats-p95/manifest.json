@@ -1,0 +1,22 @@
+{
+ "acceptance": "python -m pytest tests/test_report_duration_p95.py -q",
+ "commit_subject": "feat(gh-health): add min and p95 to duration_stats",
+ "files": [
+  {
+   "dest": "src/gh_health/report.py",
+   "source": "files/src/gh_health/report.py"
+  },
+  {
+   "dest": "tests/test_report_duration_stats.py",
+   "source": "files/tests/test_report_duration_stats.py"
+  },
+  {
+   "dest": "tests/test_report_duration_p95.py",
+   "source": "files/tests/test_report_duration_p95.py"
+  }
+ ],
+ "id": "WI-2026-046",
+ "priority": 450,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health: duration_stats min and p95"
+}

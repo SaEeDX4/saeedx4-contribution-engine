@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_cli_durations.py -q",
+ "commit_subject": "feat(gh-health): add --durations flag to the CLI",
+ "files": [
+  {
+   "dest": "src/gh_health/cli.py",
+   "source": "files/src/gh_health/cli.py"
+  },
+  {
+   "dest": "tests/test_cli_durations.py",
+   "source": "files/tests/test_cli_durations.py"
+  }
+ ],
+ "id": "WI-2026-047",
+ "priority": 460,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health CLI: --durations flag for duration stats"
+}

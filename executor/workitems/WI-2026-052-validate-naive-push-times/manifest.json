@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_weekly_validate_naive_push.py -q",
+ "commit_subject": "fix(planner): report naive push times instead of raising",
+ "files": [
+  {
+   "dest": "planner/weekly.py",
+   "source": "files/planner/weekly.py"
+  },
+  {
+   "dest": "tests/test_weekly_validate_naive_push.py",
+   "source": "files/tests/test_weekly_validate_naive_push.py"
+  }
+ ],
+ "id": "WI-2026-052",
+ "priority": 510,
+ "repo": "saeedx4-contribution-engine",
+ "title": "planner: validate_plan survives naive push times"
+}

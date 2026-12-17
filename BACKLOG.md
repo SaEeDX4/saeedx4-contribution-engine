@@ -55,3 +55,20 @@ the highest ready item; if none is ready, the slot is a recorded no-op.
   slot checks — specified as WI-2026-044.
 - Work-item manifest source-escape, duplicate-dest, and priority-type
   validation at load — specified as WI-2026-045.
+- duration_stats min/p95 (tail latency between median and worst run)
+  — specified as WI-2026-046.
+- CLI --durations flag exposing duration statistics (markdown + JSON)
+  — specified as WI-2026-047.
+- Link checker setext heading anchors (===/--- underlines, front
+  matter excluded) — specified as WI-2026-048.
+- Link checker percent-decoding anchor fragments before matching
+  — specified as WI-2026-049.
+- Ledger terminal-state symmetry (no-op after push refused) and
+  slot-index/contribution input validation — specified as WI-2026-050.
+- Work-item manifest shape validation at load (required fields, file
+  entry shape, acceptance type, invalid JSON named) — specified as
+  WI-2026-051.
+- validate_plan reporting naive three-push times instead of raising
+  on the separation subtraction — specified as WI-2026-052.
+- verify classify() normalizing naive happened_at timestamps
+  — specified as WI-2026-053.

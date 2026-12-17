@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_workitems_manifest_shape.py -q",
+ "commit_subject": "fix(executor): name malformed manifest fields at load",
+ "files": [
+  {
+   "dest": "executor/workitems.py",
+   "source": "files/executor/workitems.py"
+  },
+  {
+   "dest": "tests/test_workitems_manifest_shape.py",
+   "source": "files/tests/test_workitems_manifest_shape.py"
+  }
+ ],
+ "id": "WI-2026-051",
+ "priority": 500,
+ "repo": "saeedx4-contribution-engine",
+ "title": "executor: validate manifest shape at load"
+}

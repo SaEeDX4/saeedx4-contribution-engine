@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_check_links_encoded_fragments.py -q",
+ "commit_subject": "fix(tools): percent-decode anchor fragments before matching",
+ "files": [
+  {
+   "dest": "tools/check_links.py",
+   "source": "files/tools/check_links.py"
+  },
+  {
+   "dest": "tests/test_check_links_encoded_fragments.py",
+   "source": "files/tests/test_check_links_encoded_fragments.py"
+  }
+ ],
+ "id": "WI-2026-049",
+ "priority": 480,
+ "repo": "saeedx4-contribution-engine",
+ "title": "Link checker: percent-encoded anchor fragments"
+}
