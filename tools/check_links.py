@@ -87,9 +87,22 @@ _HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$", re.MULTILINE)
 
 
 def heading_slugs(markdown: str) -> set[str]:
-    """Anchor slugs of all ATX headings in a Markdown document."""
+    """Anchor slugs of all ATX headings in a Markdown document.
+
+    Repeated headings are disambiguated the way GitHub renders them:
+    the first "## Setup" is #setup, the second #setup-1, the third
+    #setup-2 — so links to a repeated heading resolve instead of
+    being reported as broken anchors.
+    """
     text = _strip_fenced_code(markdown)
-    return {slugify(m.group(1).replace("`", "")) for m in _HEADING.finditer(text)}
+    slugs: set[str] = set()
+    seen: dict[str, int] = {}
+    for match in _HEADING.finditer(text):
+        base = slugify(match.group(1).replace("`", ""))
+        count = seen.get(base, 0)
+        seen[base] = count + 1
+        slugs.add(base if count == 0 else f"{base}-{count}")
+    return slugs
 
 
 def broken_anchors(root: Path) -> list[tuple[Path, str]]:
