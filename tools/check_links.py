@@ -44,10 +44,25 @@ def _strip_fenced_code(markdown: str) -> str:
     return "\n".join(kept)
 
 
+_INLINE_CODE = re.compile(r"(`+)(?:(?!\1|\n\n).)+?\1", re.DOTALL)
+
+
+def _strip_inline_code(markdown: str) -> str:
+    """Markdown with inline code spans removed.
+
+    A link shown inside backticks is syntax being documented, not a
+    link to follow — the inline counterpart of _strip_fenced_code.
+    Spans may cross a single newline but not a blank line, matching
+    how renderers treat them; heading text is NOT stripped this way
+    (a code span in a heading still contributes to its anchor slug).
+    """
+    return _INLINE_CODE.sub("", markdown)
+
+
 def local_targets(markdown: str) -> list[str]:
     """Relative link targets found in a Markdown document."""
     targets = []
-    for raw in INLINE_LINK.findall(_strip_fenced_code(markdown)):
+    for raw in INLINE_LINK.findall(_strip_inline_code(_strip_fenced_code(markdown))):
         if raw.startswith("#"):
             continue
         parsed = urlparse(raw)
@@ -89,7 +104,7 @@ def broken_anchors(root: Path) -> list[tuple[Path, str]]:
         return slug_cache[path]
 
     for md_file in sorted(root.rglob("*.md")):
-        text = _strip_fenced_code(md_file.read_text(encoding="utf-8"))
+        text = _strip_inline_code(_strip_fenced_code(md_file.read_text(encoding="utf-8")))
         raws = INLINE_LINK.findall(text) + _reference_raws(text)
         for raw in raws:
             parsed = urlparse(raw)
@@ -114,7 +129,7 @@ def _reference_raws(markdown: str) -> list[str]:
     footnote definitions are skipped here for the same reason.
     """
     return [
-        raw for label, raw in _REFERENCE_DEF.findall(_strip_fenced_code(markdown))
+        raw for label, raw in _REFERENCE_DEF.findall(_strip_inline_code(_strip_fenced_code(markdown)))
         if not label.startswith("^")
     ]
 
@@ -129,7 +144,7 @@ def reference_targets(markdown: str) -> list[str]:
     anchors — the same rules local_targets applies to inline links.
     """
     targets = []
-    for label, raw in _REFERENCE_DEF.findall(_strip_fenced_code(markdown)):
+    for label, raw in _REFERENCE_DEF.findall(_strip_inline_code(_strip_fenced_code(markdown))):
         if label.startswith("^"):
             continue  # footnote definition, not a link
         if raw.startswith("#"):
