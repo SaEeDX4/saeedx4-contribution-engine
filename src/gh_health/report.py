@@ -183,7 +183,8 @@ def duration_stats(runs: list[dict]) -> dict[str, dict]:
     """Per-workflow duration statistics over completed runs.
 
     Maps each workflow name to {"count", "mean_seconds",
-    "median_seconds", "max_seconds"} computed from the same usable
+    "median_seconds", "min_seconds", "p95_seconds", "max_seconds"}
+    computed from the same usable
     timestamps summarize_runs uses for its median. Workflows with no
     completed run carrying usable timestamps are omitted.
     """
@@ -199,6 +200,15 @@ def duration_stats(runs: list[dict]) -> dict[str, dict]:
             "count": len(values),
             "mean_seconds": sum(values) / len(values),
             "median_seconds": statistics.median(values),
+            "min_seconds": min(values),
+            # p95: the bad-but-normal day, between the median and the
+            # single worst run. Inclusive quantiles; one sample is
+            # its own p95.
+            "p95_seconds": (
+                statistics.quantiles(values, n=20, method="inclusive")[18]
+                if len(values) > 1
+                else values[0]
+            ),
             "max_seconds": max(values),
         }
         for name, values in sorted(durations.items())

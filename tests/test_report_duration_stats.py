@@ -12,9 +12,11 @@ def test_duration_stats_values():
     runs = [run("ci", 0, 1), run("ci", 0, 3), run("docs", 0, 2)]
     stats = duration_stats(runs)
     assert stats["ci"] == {"count": 2, "mean_seconds": 120.0,
-                           "median_seconds": 120.0, "max_seconds": 180.0}
+                           "median_seconds": 120.0, "min_seconds": 60.0,
+                           "p95_seconds": 174.0, "max_seconds": 180.0}
     assert stats["docs"] == {"count": 1, "mean_seconds": 120.0,
-                             "median_seconds": 120.0, "max_seconds": 120.0}
+                             "median_seconds": 120.0, "min_seconds": 120.0,
+                             "p95_seconds": 120.0, "max_seconds": 120.0}
 
 
 def test_duration_stats_skips_unusable():
