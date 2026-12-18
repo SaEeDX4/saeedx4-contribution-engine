@@ -53,7 +53,24 @@ def load_workitems(root: Path) -> list[WorkItem]:
         seen_ids.add(item_id)
         if not data["files"]:
             raise ValueError(f"{item_id}: manifest lists no files")
+        priority = data.get("priority", 100)
+        if isinstance(priority, bool) or not isinstance(priority, int):
+            raise ValueError(
+                f"{item_id}: priority is not an integer: {priority!r}"
+            )
+        dests: set[str] = set()
         for entry in data["files"]:
+            source = Path(entry["source"])
+            if source.is_absolute() or ".." in source.parts:
+                raise ValueError(
+                    f"{item_id}: source escapes the work item: "
+                    f"{entry['source']}"
+                )
+            if entry["dest"] in dests:
+                raise ValueError(
+                    f"{item_id}: duplicate dest: {entry['dest']}"
+                )
+            dests.add(entry["dest"])
             dest = Path(entry["dest"])
             if dest.is_absolute() or ".." in dest.parts:
                 raise ValueError(
