@@ -9,7 +9,13 @@ import sys
 from .digest import build_digest
 from .flaky import detect_flaky, failure_streaks
 from .trend import success_trend, trend_label
-from .report import render_csv, render_json, render_markdown, summarize_runs
+from .report import (
+    duration_stats,
+    render_csv,
+    render_json,
+    render_markdown,
+    summarize_runs,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -34,6 +40,11 @@ def main(argv: list[str] | None = None) -> int:
         "--streaks",
         action="store_true",
         help="Include current consecutive-failure streaks in the output.",
+    )
+    parser.add_argument(
+        "--durations",
+        action="store_true",
+        help="Include per-workflow duration statistics in the output.",
     )
     parser.add_argument(
         "--digest",
@@ -64,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(render_csv(health))
         return 0
     if args.format == "json":
-        if args.flaky or args.trend or args.streaks:
+        if args.flaky or args.trend or args.streaks or args.durations:
             payload = json.loads(render_json(health))
             if args.flaky:
                 payload["flaky_workflows"] = detect_flaky(runs)
@@ -78,6 +89,8 @@ def main(argv: list[str] | None = None) -> int:
                     name: streak
                     for name, streak in sorted(failure_streaks(runs).items())
                 }
+            if args.durations:
+                payload["duration_stats"] = duration_stats(runs)
             sys.stdout.write(json.dumps(payload, indent=2) + "\n")
         else:
             sys.stdout.write(render_json(health))
@@ -111,6 +124,22 @@ def main(argv: list[str] | None = None) -> int:
                     )
             else:
                 sys.stdout.write("None.\n")
+        if args.durations:
+            stats = duration_stats(runs)
+            sys.stdout.write("\n## Duration statistics\n\n")
+            if stats:
+                for name in sorted(
+                    stats, key=lambda n: (-stats[n]["median_seconds"], n)
+                ):
+                    s = stats[name]
+                    sys.stdout.write(
+                        f"- {name}: median {s['median_seconds']:.0f}s, "
+                        f"p95 {s['p95_seconds']:.0f}s, "
+                        f"max {s['max_seconds']:.0f}s "
+                        f"over {s['count']} run(s)\n"
+                    )
+            else:
+                sys.stdout.write("No duration data.\n")
     return 0
 
 
