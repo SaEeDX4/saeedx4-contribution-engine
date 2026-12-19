@@ -45,13 +45,29 @@ def load_workitems(root: Path) -> list[WorkItem]:
         return items
     seen_ids: set[str] = set()
     for manifest_path in sorted(base.glob("*/manifest.json")):
-        data = json.loads(manifest_path.read_text())
+        try:
+            data = json.loads(manifest_path.read_text())
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{manifest_path}: invalid JSON: {exc}") from None
+        if not isinstance(data, dict):
+            raise ValueError(f"{manifest_path}: manifest is not a JSON object")
+        for field in ("id", "title", "repo", "commit_subject"):
+            if not isinstance(data.get(field), str) or not data[field].strip():
+                raise ValueError(
+                    f"{manifest_path}: manifest field {field!r} "
+                    "must be a non-empty string"
+                )
+        acceptance = data.get("acceptance")
+        if acceptance is not None and not isinstance(acceptance, str):
+            raise ValueError(
+                f"{manifest_path}: acceptance must be a string or null"
+            )
         item_dir = manifest_path.parent
         item_id = data["id"]
         if item_id in seen_ids:
             raise ValueError(f"duplicate work item id: {item_id}")
         seen_ids.add(item_id)
-        if not data["files"]:
+        if not isinstance(data.get("files"), list) or not data["files"]:
             raise ValueError(f"{item_id}: manifest lists no files")
         priority = data.get("priority", 100)
         if isinstance(priority, bool) or not isinstance(priority, int):
@@ -60,6 +76,14 @@ def load_workitems(root: Path) -> list[WorkItem]:
             )
         dests: set[str] = set()
         for entry in data["files"]:
+            if not isinstance(entry, dict) or not all(
+                isinstance(entry.get(k), str) and entry[k].strip()
+                for k in ("source", "dest")
+            ):
+                raise ValueError(
+                    f"{item_id}: file entries need non-empty string "
+                    f"source and dest: {entry!r}"
+                )
             source = Path(entry["source"])
             if source.is_absolute() or ".." in source.parts:
                 raise ValueError(
