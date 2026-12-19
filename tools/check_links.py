@@ -86,19 +86,61 @@ def slugify(heading: str) -> str:
 _HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$", re.MULTILINE)
 
 
+_SETEXT_UNDERLINE = re.compile(r"^\s*(=+|-+)\s*$")
+_LIST_ITEM = re.compile(r"^(?:[-*+]|\d+[.)])\s")
+
+
+def _heading_texts(markdown: str) -> list[str]:
+    """Heading texts in document order: ATX (## ...) and setext
+    (text underlined with === or ---), fenced code excluded.
+
+    YAML front matter is skipped — its closing --- would otherwise
+    turn the last metadata line into a phantom heading. Table header
+    rows and list items followed by --- are not headings either.
+    """
+    lines = _strip_fenced_code(markdown).splitlines()
+    start = 0
+    if lines and lines[0].strip() == "---":
+        for j in range(1, len(lines)):
+            if lines[j].strip() in ("---", "..."):
+                start = j + 1
+                break
+    texts: list[str] = []
+    i = start
+    while i < len(lines):
+        match = _HEADING.match(lines[i])
+        if match:
+            texts.append(match.group(1))
+            i += 1
+            continue
+        text = lines[i].strip()
+        if (
+            text
+            and not _SETEXT_UNDERLINE.match(text)
+            and not text.startswith(("|", ">", "#"))
+            and not _LIST_ITEM.match(text)
+            and i + 1 < len(lines)
+            and _SETEXT_UNDERLINE.match(lines[i + 1])
+        ):
+            texts.append(text)
+            i += 2
+            continue
+        i += 1
+    return texts
+
+
 def heading_slugs(markdown: str) -> set[str]:
-    """Anchor slugs of all ATX headings in a Markdown document.
+    """Anchor slugs of all headings in a Markdown document.
 
     Repeated headings are disambiguated the way GitHub renders them:
     the first "## Setup" is #setup, the second #setup-1, the third
     #setup-2 — so links to a repeated heading resolve instead of
     being reported as broken anchors.
     """
-    text = _strip_fenced_code(markdown)
     slugs: set[str] = set()
     seen: dict[str, int] = {}
-    for match in _HEADING.finditer(text):
-        base = slugify(match.group(1).replace("`", ""))
+    for text in _heading_texts(markdown):
+        base = slugify(text.replace("`", ""))
         count = seen.get(base, 0)
         seen[base] = count + 1
         slugs.add(base if count == 0 else f"{base}-{count}")
