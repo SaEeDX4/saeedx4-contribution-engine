@@ -169,7 +169,7 @@ def broken_anchors(root: Path) -> list[tuple[Path, str]]:
             target_file = md_file if not target_path else md_file.parent / target_path
             if target_file.suffix != ".md" or not target_file.exists():
                 continue  # missing files are broken_links' job
-            if parsed.fragment not in slugs_of(target_file):
+            if unquote(parsed.fragment) not in slugs_of(target_file):
                 broken.append((md_file, raw))
     return broken
 
