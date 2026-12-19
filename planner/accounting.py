@@ -154,6 +154,9 @@ class PushLedger:
         """
         if repo not in AUTHORIZED_REPOS:
             raise ValueError(f"repository not authorized: {repo}")
+        if isinstance(slot_index, bool) or not isinstance(slot_index, int) \
+                or slot_index < 0:
+            raise ValueError(f"slot_index is not a non-negative integer: {slot_index!r}")
         if day_kind not in CAPS:
             raise ValueError(f"unknown day kind: {day_kind}")
         key = f"{week_id}:{day.isoformat()}:push:{slot_index}"
@@ -208,8 +211,12 @@ class PushLedger:
         claim = self.state["claims"].get(key)
         if claim is None:
             raise KeyError(f"unknown claim: {key}")
-        if claim["status"] != "claimed":
-            return
+        if claim["status"] == "noop":
+            return  # retry of the recording step itself is a no-op
+        if claim["status"] == "pushed":
+            raise ValueError(
+                f"claim {key} was already pushed and cannot be a no-op"
+            )
         claim["status"] = "noop"
         claim["reason"] = reason
         self._save()
@@ -217,6 +224,10 @@ class PushLedger:
     def record_contribution(self, *, day: date, repo: str, ref: str) -> None:
         """Log a GitHub-attributed contribution once GitHub confirms it.
         Contributions are observed, never assumed from pushes."""
+        if repo not in AUTHORIZED_REPOS:
+            raise ValueError(f"repository not authorized: {repo}")
+        if not isinstance(ref, str) or not ref.strip():
+            raise ValueError("contribution ref must be a non-empty string")
         self.state["events"].append(
             {"metric": "contribution", "date": day.isoformat(), "repo": repo, "ref": ref}
         )
