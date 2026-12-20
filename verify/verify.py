@@ -34,6 +34,14 @@ class Verdict:
     state: str  # "observed" | "pending" | "delayed" | "mismatch"
 
 
+def _as_utc(value: datetime) -> datetime:
+    """Aware UTC form of a timestamp; naive values are read as UTC,
+    the same convention the rest of the engine uses for API times."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 def classify(
     item: ExpectedItem,
     observed_counts: dict[date, int],
@@ -46,11 +54,12 @@ def classify(
     contributions GitHub shows / the ledger expects for that day. An item is
     observed when its day's observed total reaches the expected total.
     """
-    if now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
+    now = _as_utc(now)
     if observed_counts.get(item.day, 0) >= expected_counts.get(item.day, 0) > 0:
         return Verdict(item.item_id, "observed")
-    age = now - item.happened_at
+    # A future-dated item has negative age and stays pending below:
+    # clock skew is not evidence of a missing contribution.
+    age = now - _as_utc(item.happened_at)
     if age < PENDING_WINDOW:
         return Verdict(item.item_id, "pending")
     if age < MISMATCH_AFTER:
