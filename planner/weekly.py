@@ -243,7 +243,10 @@ def validate_plan(plan: WeekPlan) -> list[str]:
     elif len(threes[0].push_times) != 3:
         problems.append("three-push day must have exactly 3 push times")
     else:
-        times = sorted(threes[0].push_times)
+        # Naive slots are flagged in the per-day loop below;
+        # excluding them here keeps the separation subtraction
+        # from comparing naive with aware datetimes.
+        times = sorted(t for t in threes[0].push_times if t.tzinfo is not None)
         for a, b in zip(times, times[1:]):
             if b - a < PUSH_MIN_SEPARATION:
                 problems.append("three-push day push times are under 2h apart")
