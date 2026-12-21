@@ -94,6 +94,18 @@ def summarize_runs(runs: list[dict]) -> list[WorkflowHealth]:
     ]
 
 
+def _md_cell(text: str) -> str:
+    """Workflow name safe for a Markdown table cell: pipes escaped,
+    line breaks flattened — a raw "|" would split the row into extra
+    columns and a newline would break it across lines."""
+    return (
+        text.replace("\\", "\\\\")
+        .replace("|", "\\|")
+        .replace("\r", " ")
+        .replace("\n", " ")
+    )
+
+
 def render_markdown(health: list[WorkflowHealth]) -> str:
     lines = [
         "# Workflow health report",
@@ -103,7 +115,7 @@ def render_markdown(health: list[WorkflowHealth]) -> str:
     ]
     for h in health:
         lines.append(
-            f"| {h.name} | {h.total} | {h.succeeded} | {h.failed} | "
+            f"| {_md_cell(h.name)} | {h.total} | {h.succeeded} | {h.failed} | "
             f"{h.cancelled} | {h.in_progress} | {h.success_rate:.0%} |"
         )
     if not health:
@@ -118,7 +130,7 @@ def render_markdown(health: list[WorkflowHealth]) -> str:
             "|---|---:|",
         ]
         for h in with_duration:
-            lines.append(f"| {h.name} | {h.median_duration_seconds:.0f}s |")
+            lines.append(f"| {_md_cell(h.name)} | {h.median_duration_seconds:.0f}s |")
     return "\n".join(lines) + "\n"
 
 
