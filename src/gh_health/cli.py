@@ -60,13 +60,36 @@ def main(argv: list[str] | None = None) -> int:
         help="Output format (default: markdown).",
     )
     args = parser.parse_args(argv)
-    raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
+    if args.input == "-":
+        raw = sys.stdin.read()
+    else:
+        try:
+            with open(args.input, encoding="utf-8") as handle:
+                raw = handle.read()
+        except OSError as exc:
+            print(f"error: cannot read input {args.input}: {exc}", file=sys.stderr)
+            return 2
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
         print(f"error: invalid JSON input: {exc}", file=sys.stderr)
         return 2
-    runs = data.get("workflow_runs", []) if isinstance(data, dict) else []
+    if not isinstance(data, dict) or not isinstance(
+        data.get("workflow_runs", []), list
+    ):
+        print(
+            "error: input must be a JSON object with a workflow_runs list",
+            file=sys.stderr,
+        )
+        return 2
+    runs = data.get("workflow_runs", [])
+    for index, run in enumerate(runs):
+        if not isinstance(run, dict):
+            print(
+                f"error: workflow_runs[{index}] is not an object",
+                file=sys.stderr,
+            )
+            return 2
     if args.digest is not None:
         sys.stdout.write(build_digest(runs, args.digest))
         return 0
