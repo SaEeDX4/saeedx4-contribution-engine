@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_report_markdown_escaping.py -q",
+ "commit_subject": "fix(gh-health): escape pipes and newlines in Markdown table cells",
+ "files": [
+  {
+   "dest": "src/gh_health/report.py",
+   "source": "files/src/gh_health/report.py"
+  },
+  {
+   "dest": "tests/test_report_markdown_escaping.py",
+   "source": "files/tests/test_report_markdown_escaping.py"
+  }
+ ],
+ "id": "WI-2026-055",
+ "priority": 540,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health: escape workflow names in Markdown tables"
+}

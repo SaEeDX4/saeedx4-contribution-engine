@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_accounting_input_validation.py -q",
+ "commit_subject": "fix(planner): validate ledger claim and recording inputs",
+ "files": [
+  {
+   "dest": "planner/accounting.py",
+   "source": "files/planner/accounting.py"
+  },
+  {
+   "dest": "tests/test_accounting_input_validation.py",
+   "source": "files/tests/test_accounting_input_validation.py"
+  }
+ ],
+ "id": "WI-2026-059",
+ "priority": 580,
+ "repo": "saeedx4-contribution-engine",
+ "title": "planner accounting: validate week_id, day, commits, no-op reason"
+}

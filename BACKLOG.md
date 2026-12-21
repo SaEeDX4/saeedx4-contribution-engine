@@ -72,3 +72,20 @@ the highest ready item; if none is ready, the slot is a recorded no-op.
   on the separation subtraction — specified as WI-2026-052.
 - verify classify() normalizing naive happened_at timestamps
   — specified as WI-2026-053.
+- CLI named errors for unreadable or wrong-shaped input (missing file,
+  workflow_runs not a list, non-object entries) — specified as
+  WI-2026-054.
+- Markdown table escaping for workflow names containing pipes or
+  newlines — specified as WI-2026-055.
+- Link checker angle-bracket destinations and single-quoted /
+  parenthesised link titles — specified as WI-2026-056.
+- Link checker heading anchors from rendered text (links, entities,
+  inline HTML in headings) — specified as WI-2026-057.
+- Coverage gate validation of reported percents (0-100, finite) for
+  totals and per-file summaries — specified as WI-2026-058.
+- Ledger input validation (week_id, date-typed day, commit count,
+  no-op reason) — specified as WI-2026-059.
+- Duplicate-run check reading naive slot times as UTC, not host time
+  — specified as WI-2026-060.
+- Work-item dest protection for executor state, markers, week plans,
+  workflows, and other staged items — specified as WI-2026-061.

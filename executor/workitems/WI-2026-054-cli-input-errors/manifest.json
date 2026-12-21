@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_cli_input_errors.py -q",
+ "commit_subject": "fix(gh-health): name unreadable and wrong-shaped CLI input",
+ "files": [
+  {
+   "dest": "src/gh_health/cli.py",
+   "source": "files/src/gh_health/cli.py"
+  },
+  {
+   "dest": "tests/test_cli_input_errors.py",
+   "source": "files/tests/test_cli_input_errors.py"
+  }
+ ],
+ "id": "WI-2026-054",
+ "priority": 530,
+ "repo": "saeedx4-contribution-engine",
+ "title": "gh-health CLI: named errors for unreadable or wrong-shaped input"
+}

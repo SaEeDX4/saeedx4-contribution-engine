@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_runcheck_naive_times.py -q",
+ "commit_subject": "fix(verify): read naive slot times as UTC in duplicate check",
+ "files": [
+  {
+   "dest": "verify/runcheck.py",
+   "source": "files/verify/runcheck.py"
+  },
+  {
+   "dest": "tests/test_runcheck_naive_times.py",
+   "source": "files/tests/test_runcheck_naive_times.py"
+  }
+ ],
+ "id": "WI-2026-060",
+ "priority": 590,
+ "repo": "saeedx4-contribution-engine",
+ "title": "verify runcheck: naive slot times read as UTC"
+}

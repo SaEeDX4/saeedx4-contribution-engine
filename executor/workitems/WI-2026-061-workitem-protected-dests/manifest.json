@@ -1,0 +1,18 @@
+{
+ "acceptance": "python -m pytest tests/test_workitems_protected_dests.py -q",
+ "commit_subject": "fix(executor): refuse dests naming executor state or workflows",
+ "files": [
+  {
+   "dest": "executor/workitems.py",
+   "source": "files/executor/workitems.py"
+  },
+  {
+   "dest": "tests/test_workitems_protected_dests.py",
+   "source": "files/tests/test_workitems_protected_dests.py"
+  }
+ ],
+ "id": "WI-2026-061",
+ "priority": 600,
+ "repo": "saeedx4-contribution-engine",
+ "title": "executor: refuse work items targeting protected state"
+}
