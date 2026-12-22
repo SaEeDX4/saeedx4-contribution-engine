@@ -19,7 +19,18 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-INLINE_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+INLINE_LINK = re.compile(
+    r"\[[^\]]*\]\(\s*(<[^<>\n]+>|[^)\s]+)"
+    r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)"
+)
+
+
+def _unwrap_target(raw: str) -> str:
+    """Destination without its angle brackets, if it has them:
+    [x](<my file.md>) links the path "my file.md"."""
+    if len(raw) >= 2 and raw.startswith("<") and raw.endswith(">"):
+        return raw[1:-1]
+    return raw
 
 _FENCE = re.compile(r"^(```|~~~)", re.MULTILINE)
 
@@ -63,6 +74,7 @@ def local_targets(markdown: str) -> list[str]:
     """Relative link targets found in a Markdown document."""
     targets = []
     for raw in INLINE_LINK.findall(_strip_inline_code(_strip_fenced_code(markdown))):
+        raw = _unwrap_target(raw)
         if raw.startswith("#"):
             continue
         parsed = urlparse(raw)
@@ -162,7 +174,7 @@ def broken_anchors(root: Path) -> list[tuple[Path, str]]:
         text = _strip_inline_code(_strip_fenced_code(md_file.read_text(encoding="utf-8")))
         raws = INLINE_LINK.findall(text) + _reference_raws(text)
         for raw in raws:
-            parsed = urlparse(raw)
+            parsed = urlparse(_unwrap_target(raw))
             if parsed.scheme or parsed.netloc or not parsed.fragment:
                 continue
             target_path = unquote(parsed.path)
@@ -174,7 +186,7 @@ def broken_anchors(root: Path) -> list[tuple[Path, str]]:
     return broken
 
 
-_REFERENCE_DEF = re.compile(r"^\[([^\]]+)\]:\s*(\S+)", re.MULTILINE)
+_REFERENCE_DEF = re.compile(r"^\[([^\]]+)\]:\s*(<[^<>\n]+>|\S+)", re.MULTILINE)
 
 
 def _reference_raws(markdown: str) -> list[str]:
@@ -184,7 +196,8 @@ def _reference_raws(markdown: str) -> list[str]:
     footnote definitions are skipped here for the same reason.
     """
     return [
-        raw for label, raw in _REFERENCE_DEF.findall(_strip_inline_code(_strip_fenced_code(markdown)))
+        _unwrap_target(raw)
+        for label, raw in _REFERENCE_DEF.findall(_strip_inline_code(_strip_fenced_code(markdown)))
         if not label.startswith("^")
     ]
 
@@ -202,6 +215,7 @@ def reference_targets(markdown: str) -> list[str]:
     for label, raw in _REFERENCE_DEF.findall(_strip_inline_code(_strip_fenced_code(markdown))):
         if label.startswith("^"):
             continue  # footnote definition, not a link
+        raw = _unwrap_target(raw)
         if raw.startswith("#"):
             continue
         parsed = urlparse(raw)
