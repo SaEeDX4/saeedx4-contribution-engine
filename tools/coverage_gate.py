@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -27,9 +28,16 @@ def percent_covered(report: dict) -> float:
     if isinstance(value, bool):
         raise ValueError("totals.percent_covered is not a number")
     try:
-        return float(value)
+        percent = float(value)
     except (TypeError, ValueError):
         raise ValueError("totals.percent_covered is not a number") from None
+    if not math.isfinite(percent) or not 0.0 <= percent <= 100.0:
+        # 150% covered is a corrupt report, not a pass; NaN would
+        # otherwise verdict FAIL and print "nan%" as if measured.
+        raise ValueError(
+            f"totals.percent_covered {percent} is outside 0-100"
+        )
+    return percent
 
 
 def evaluate(report: dict, threshold: float) -> tuple[bool, float]:
@@ -46,6 +54,8 @@ def files_below(report: dict, threshold: float) -> list[tuple[str, float]]:
     Reads the coverage.py JSON "files" section; files without a
     usable summary are skipped rather than treated as failures.
     """
+    if not math.isfinite(threshold) or not 0.0 <= threshold <= 100.0:
+        raise ValueError(f"threshold {threshold} is outside 0-100")
     below: list[tuple[str, float]] = []
     files = report.get("files")
     if not isinstance(files, dict):
@@ -60,6 +70,8 @@ def files_below(report: dict, threshold: float) -> list[tuple[str, float]]:
             percent = float(summary["percent_covered"])
         except (TypeError, ValueError):
             continue  # unusable summary: skipped, never a crash
+        if not math.isfinite(percent) or not 0.0 <= percent <= 100.0:
+            continue  # corrupt measurement: skipped like an unusable one
         if percent < threshold:
             below.append((path, percent))
     return below
