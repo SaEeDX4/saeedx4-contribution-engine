@@ -14,6 +14,7 @@ Exit code: 0 when all local links resolve, 1 when any are broken,
 
 from __future__ import annotations
 
+import html
 import re
 import sys
 from pathlib import Path
@@ -141,6 +142,17 @@ def _heading_texts(markdown: str) -> list[str]:
     return texts
 
 
+def _heading_rendered_text(text: str) -> str:
+    """The text a heading renders as, for anchor purposes: link
+    destinations and inline HTML tags contribute nothing, images
+    contribute no text node, and HTML entities render decoded."""
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)  # image: no text
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)  # inline link
+    text = re.sub(r"\[([^\]]+)\]\[[^\]]*\]", r"\1", text)  # reference link
+    text = re.sub(r"<[^>]+>", "", text)  # inline HTML tags
+    return html.unescape(text).replace("`", "")
+
+
 def heading_slugs(markdown: str) -> set[str]:
     """Anchor slugs of all headings in a Markdown document.
 
@@ -152,7 +164,7 @@ def heading_slugs(markdown: str) -> set[str]:
     slugs: set[str] = set()
     seen: dict[str, int] = {}
     for text in _heading_texts(markdown):
-        base = slugify(text.replace("`", ""))
+        base = slugify(_heading_rendered_text(text))
         count = seen.get(base, 0)
         seen[base] = count + 1
         slugs.add(base if count == 0 else f"{base}-{count}")
