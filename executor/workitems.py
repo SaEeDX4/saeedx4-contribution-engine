@@ -24,6 +24,23 @@ from pathlib import Path
 
 ENGINE_REPO = "saeedx4-contribution-engine"
 
+# Destinations a work item may never overwrite: the executor's own
+# bookkeeping (committed with the push itself, so overwriting it would
+# corrupt the record of what was applied), the owner markers, stored
+# week plans, workflow definitions, and other staged work items.
+_PROTECTED_DESTS = {
+    "ledger/executor-state.json",
+    "ledger/push-ledger.json",
+    "ledger/expected.jsonl",
+    "PRODUCTION_ACTIVE",
+    "AUTOMATION_PAUSED",
+}
+_PROTECTED_PREFIXES = (
+    "ledger/weeks/",
+    ".github/workflows/",
+    "executor/workitems/",
+)
+
 
 @dataclass(frozen=True)
 class WorkItem:
@@ -99,6 +116,17 @@ def load_workitems(root: Path) -> list[WorkItem]:
             if dest.is_absolute() or ".." in dest.parts:
                 raise ValueError(
                     f"{item_id}: dest escapes the repository: {entry['dest']}"
+                )
+            if entry["dest"].endswith("/") or dest.name in ("", "."):
+                raise ValueError(
+                    f"{item_id}: dest does not name a file: {entry['dest']}"
+                )
+            if entry["dest"] in _PROTECTED_DESTS or entry["dest"].startswith(
+                _PROTECTED_PREFIXES
+            ):
+                raise ValueError(
+                    f"{item_id}: dest is protected executor state: "
+                    f"{entry['dest']}"
                 )
             if not (item_dir / entry["source"]).is_file():
                 raise ValueError(
