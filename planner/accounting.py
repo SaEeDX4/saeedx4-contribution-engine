@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 AUTHORIZED_REPOS = ("saeedx4-contribution-engine", "saeedx4-achievement-lab")
@@ -159,6 +159,12 @@ class PushLedger:
             raise ValueError(f"slot_index is not a non-negative integer: {slot_index!r}")
         if day_kind not in CAPS:
             raise ValueError(f"unknown day kind: {day_kind}")
+        if not isinstance(week_id, str) or not week_id.strip()                 or ":" in week_id:
+            raise ValueError(
+                f"week_id must be a non-empty string without ':': {week_id!r}"
+            )
+        if isinstance(day, datetime) or not isinstance(day, date):
+            raise ValueError(f"day must be a date, not {type(day).__name__}")
         key = f"{week_id}:{day.isoformat()}:push:{slot_index}"
         existing = self.state["claims"].get(key)
         if existing is not None:
@@ -183,8 +189,10 @@ class PushLedger:
         claim = self.state["claims"].get(key)
         if claim is None:
             raise KeyError(f"unknown claim: {key}")
-        if commits < 0:
-            raise ValueError("commits cannot be negative")
+        if isinstance(commits, bool) or not isinstance(commits, int)                 or commits < 0:
+            raise ValueError(
+                f"commits is not a non-negative integer: {commits!r}"
+            )
         if claim["status"] == "pushed":
             return  # retry of the recording step itself is a no-op
         if claim["status"] == "noop":
@@ -211,6 +219,8 @@ class PushLedger:
         claim = self.state["claims"].get(key)
         if claim is None:
             raise KeyError(f"unknown claim: {key}")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("no-op reason must be a non-empty string")
         if claim["status"] == "noop":
             return  # retry of the recording step itself is a no-op
         if claim["status"] == "pushed":
