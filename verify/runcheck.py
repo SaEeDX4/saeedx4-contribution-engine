@@ -30,6 +30,8 @@ def prior_run_in_window(
 ) -> dict | None:
     """Return the first completed run (not the current one) created in
     [slot_at - EARLY, now) — evidence the slot was already executed."""
+    slot_at = _as_utc(slot_at)
+    now = _as_utc(now)
     start = slot_at - EARLY
     for run in runs:
         if not isinstance(run, dict):
@@ -41,9 +43,18 @@ def prior_run_in_window(
         created = _parse_created(run.get("created_at"))
         if created is None:
             continue  # malformed entry: no evidence, never a crash
-        if start.astimezone(timezone.utc) <= created < now.astimezone(timezone.utc):
+        if start <= created < now:
             return run
     return None
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Aware UTC form of a timestamp; naive values are read as UTC,
+    the same convention _parse_created uses for API times — never the
+    host timezone astimezone() would assume for a naive value."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 def _parse_created(value: object) -> datetime | None:
@@ -73,7 +84,7 @@ def find_prior_run(workflow_file: str, slot_at: datetime) -> dict | None:
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     if not token or not repo:
         return None
-    since = (slot_at - EARLY).astimezone(timezone.utc).strftime(
+    since = (_as_utc(slot_at) - EARLY).strftime(
         "%Y-%m-%dT%H:%M:%SZ"
     )
     try:
